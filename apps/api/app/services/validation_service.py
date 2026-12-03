@@ -8,12 +8,18 @@ from app.core.exceptions import UnsafeSQLError
 
 FORBIDDEN_NODES = (
     exp.Insert, exp.Update, exp.Delete, exp.Drop, exp.Alter, exp.Create,
-    exp.Command, exp.Copy, exp.Merge, exp.Transaction,
+    exp.Command, exp.Copy, exp.Merge, exp.Transaction, exp.Into, exp.Lock,
 )
+
+UNSAFE_FUNCTIONS = {
+    "CALL", "DO", "PG_READ_FILE", "PG_LS_DIR", "DBLINK", "LO_IMPORT", "LO_EXPORT",
+    "LO_GET", "LO_PUT", "PG_SLEEP", "PG_TERMINATE_BACKEND", "PG_CANCEL_BACKEND",
+    "QUERY_TO_XML", "INET_SERVER_ADDR",
+}
 
 
 def validate_sql(sql: str, max_rows: int | None = None, allowed_tables: set[str] | None = None,
-                 max_sql_length: int | None = None) -> str:
+                 max_sql_length: int | None = None, blocked_columns: set[str] | None = None) -> str:
     if not sql or not sql.strip():
         raise UnsafeSQLError("The provider returned empty SQL")
     if len(sql) > (max_sql_length or settings.MAX_SQL_LENGTH):
@@ -33,11 +39,18 @@ def validate_sql(sql: str, max_rows: int | None = None, allowed_tables: set[str]
         raise UnsafeSQLError("Write and administrative SQL statements are not allowed")
     if statement.find(exp.Select) is None:
         raise UnsafeSQLError("Only SELECT queries and WITH ... SELECT queries are allowed")
-    if statement.find(exp.Anonymous) is not None and any(
-        function.name.upper() in {"CALL", "DO", "PG_READ_FILE", "PG_LS_DIR", "DBLINK", "LO_IMPORT", "LO_EXPORT"}
-        for function in statement.find_all(exp.Anonymous)
-    ):
-        raise UnsafeSQLError("Stored procedures and unsafe functions are not allowed")
+    for func in statement.find_all(exp.Anonymous):
+        if func.name.upper() in UNSAFE_FUNCTIONS:
+            raise UnsafeSQLError("Stored procedures and unsafe functions are not allowed")
+    for func in statement.find_all(exp.Func):
+        if func.sql_name().upper() in UNSAFE_FUNCTIONS:
+            raise UnsafeSQLError("Stored procedures and unsafe functions are not allowed")
+    effective_blocked = settings.BLOCKED_COLUMNS if blocked_columns is None else blocked_columns
+    if effective_blocked:
+        blocked = {col.lower() for col in effective_blocked}
+        for col in statement.find_all(exp.Column):
+            if col.name.lower() in blocked:
+                raise UnsafeSQLError(f"SQL references restricted column: {col.name}")
     if allowed_tables is not None:
         cte_names = {cte.alias_or_name.lower() for cte in statement.find_all(exp.CTE)}
         referenced = set()

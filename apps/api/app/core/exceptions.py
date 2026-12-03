@@ -45,3 +45,8 @@ class AuthenticationError(QueryMindError):
 class ConnectionSecurityError(QueryMindError):
     status_code = 400
     code = "connection_rejected"
+
+
+class RateLimitExceededError(QueryMindError):
+    status_code = 429
+    code = "rate_limit_exceeded"

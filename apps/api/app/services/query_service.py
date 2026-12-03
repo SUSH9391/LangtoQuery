@@ -73,6 +73,4 @@ async def execute_query(db: Session, question: str, schema_override: str | None 
             last_error = exc
             logger.warning("Query execution failed", extra={"stage": "execution", "attempt": attempt})
 
-    if isinstance(last_error, UnsafeSQLError):
-        raise last_error
     raise DependencyError("The query could not be executed safely")

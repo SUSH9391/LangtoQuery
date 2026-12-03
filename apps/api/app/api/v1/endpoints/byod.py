@@ -14,6 +14,7 @@ from app.connections.service import (create_saved_connection, inspect_and_check,
                                      owned_connection, refresh_owned_schema)
 from app.core.config import settings
 from app.core.exceptions import DependencyError, FeatureDisabledError, NotFoundError, QueryMindError
+from app.core.rate_limit import enforce_rate_limit
 from app.db.session import get_db
 from app.models.byod import DatabaseConnection
 from app.query_planner.schemas import (QueryDraftResponse, QueryExecuteRequest, QueryExecutionResponse,
@@ -33,7 +34,7 @@ def enabled():
         raise FeatureDisabledError("Saved external database connections are disabled")
 
 
-@router.post("/auth/session", response_model=SessionResponse)
+@router.post("/auth/session", response_model=SessionResponse, dependencies=[Depends(enforce_rate_limit)])
 def create_workspace_session():
     enabled(); token, _, expires_at = issue_session()
     return {"access_token": token, "expires_at": expires_at}
@@ -102,7 +103,7 @@ def delete_connection(connection_id: str, user_id: UserId, db: Db):
     db.delete(saved); db.commit()
 
 
-@router.post("/queries/generate", response_model=QueryDraftResponse)
+@router.post("/queries/generate", response_model=QueryDraftResponse, dependencies=[Depends(enforce_rate_limit)])
 async def generate_query(request: QueryGenerateRequest, user_id: UserId, db: Db):
     enabled(); draft = await generate_draft(db, user_id, request.connection_id, request.question)
     return {"draft_id": draft.id, "connection_id": draft.connection_id, "sql": draft.sql,
@@ -110,7 +111,7 @@ async def generate_query(request: QueryGenerateRequest, user_id: UserId, db: Db)
             "confidence": float(draft.confidence), "expires_at": draft.expires_at}
 
 
-@router.post("/queries/execute", response_model=QueryExecutionResponse)
+@router.post("/queries/execute", response_model=QueryExecutionResponse, dependencies=[Depends(enforce_rate_limit)])
 def run_query(request: QueryExecuteRequest, user_id: UserId, db: Db):
     enabled(); return execute_draft(db, user_id, request.draft_id)
 

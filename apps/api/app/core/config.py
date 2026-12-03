@@ -36,8 +36,11 @@ class Settings(BaseSettings):
     MAX_QUERY_ROWS: int = Field(100, ge=1, le=10000)
     STATEMENT_TIMEOUT_MS: int = Field(10000, ge=100, le=300000)
     LLM_TIMEOUT_SECONDS: float = Field(30, ge=1, le=300)
+    LLM_MAX_TOKENS: int = Field(1024, ge=128, le=8192)
     LLM_MAX_RETRIES: int = Field(2, ge=0, le=2)
     LLM_RETRY_BASE_SECONDS: float = Field(0.5, ge=0, le=30)
+    RATE_LIMIT_PER_MINUTE: int = Field(60, ge=1, le=10000)
+    BLOCKED_COLUMNS: Annotated[list[str], NoDecode] = ["password_hash", "ssn", "secret_key"]
     DATABASE_CONNECT_TIMEOUT_SECONDS: int = Field(5, ge=1, le=30)
     QUERY_MAX_ATTEMPTS: int = Field(3, ge=1, le=5)
     GOLDEN_RECORD_SIMILARITY_THRESHOLD: float = Field(0.70, ge=0, le=1)

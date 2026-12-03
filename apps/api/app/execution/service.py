@@ -1,3 +1,4 @@
+import logging
 import time
 
 from sqlalchemy import text
@@ -11,6 +12,8 @@ from app.core.config import settings
 from app.core.exceptions import DependencyError
 from app.query_planner.service import owned_draft
 from app.services.validation_service import validate_sql
+
+logger = logging.getLogger(__name__)
 
 
 def execute_draft(db: Session, user_id: str, draft_id: str) -> dict:
@@ -37,6 +40,10 @@ def execute_draft(db: Session, user_id: str, draft_id: str) -> dict:
             finally:
                 transaction.rollback()
     except Exception as exc:
+        logger.warning(
+            "External query execution failed",
+            extra={"stage": "execution", "error_type": exc.__class__.__name__, "connection_id": saved.id},
+        )
         raise DependencyError("The customer database query failed or timed out") from exc
     finally:
         engine.dispose()

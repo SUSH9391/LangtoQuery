@@ -2,6 +2,7 @@ import asyncio
 import json
 import logging
 import random
+import time
 from functools import lru_cache
 from typing import Awaitable, Callable
 
@@ -47,12 +48,27 @@ class LLMProvider:
 
         last_error: Exception | None = None
         for attempt, model in enumerate(models, start=1):
+            started = time.perf_counter()
             try:
                 response = await self.client.chat.completions.create(
                     model=model,
                     messages=messages,
                     temperature=0,
+                    max_tokens=settings.LLM_MAX_TOKENS,
                     response_format={"type": "json_object"},
+                )
+                usage = getattr(response, "usage", None)
+                logger.info(
+                    "LLM generation completed",
+                    extra={
+                        "stage": "generation",
+                        "model": model,
+                        "attempt": attempt,
+                        "duration_ms": round((time.perf_counter() - started) * 1000),
+                        "prompt_tokens": getattr(usage, "prompt_tokens", None),
+                        "completion_tokens": getattr(usage, "completion_tokens", None),
+                        "total_tokens": getattr(usage, "total_tokens", None),
+                    },
                 )
                 content = response.choices[0].message.content or ""
                 return SQLGeneration.model_validate(json.loads(content))
