@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   DatabaseZap,
   GitFork,
@@ -11,8 +11,10 @@ import {
   LoaderCircle,
   LogOut,
   PlugZap,
+  RefreshCw,
   Sparkles,
 } from 'lucide-react';
+import InlineAlert from '@/app/components/InlineAlert';
 import { api, ApiError, hasStoredToken } from '@/lib/api';
 
 const navigation = [
@@ -28,29 +30,48 @@ interface AppLayoutProps {
 
 export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [authVerified, setAuthVerified] = useState(false);
+  const [verifyError, setVerifyError] = useState('');
+  const [retryCount, setRetryCount] = useState(0);
   const [userEmail, setUserEmail] = useState('');
+
+  const query = searchParams.toString();
+  const requestedPath = `${pathname || activeRoute}${query ? `?${query}` : ''}`;
 
   useEffect(() => {
     let cancelled = false;
     async function verifySession() {
+      const loginTarget = `/login?next=${encodeURIComponent(requestedPath)}`;
       if (!hasStoredToken()) {
-        router.replace('/login');
+        router.replace(loginTarget);
         return;
       }
+      setCheckingAuth(true);
+      setVerifyError('');
       try {
         const profile = await api.me();
         if (!cancelled) {
           setUserEmail(profile.email);
+          setAuthVerified(true);
           setCheckingAuth(false);
         }
       } catch (error) {
         if (cancelled) return;
-        if (error instanceof ApiError && error.status === 401) {
+        const invalidSession =
+          !hasStoredToken() ||
+          (error instanceof ApiError && (error.status === 401 || error.status === 403));
+        if (invalidSession) {
           api.logout();
-          router.replace('/login');
+          router.replace(loginTarget);
           return;
         }
+        setAuthVerified(false);
+        setVerifyError(
+          error instanceof ApiError ? error.message : 'Could not verify your workspace session.'
+        );
         setCheckingAuth(false);
       }
     }
@@ -58,7 +79,7 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
     return () => {
       cancelled = true;
     };
-  }, [router]);
+  }, [requestedPath, retryCount, router]);
 
   function handleLogout() {
     api.logout();
@@ -145,8 +166,21 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
           <div className="flex min-h-[60vh] items-center justify-center text-sm text-slate-400">
             <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Checking session…
           </div>
-        ) : (
+        ) : authVerified ? (
           children
+        ) : (
+          <div className="mx-auto flex min-h-[60vh] max-w-lg flex-col justify-center px-4">
+            <InlineAlert kind="error">
+              {verifyError || 'Could not verify your workspace session.'}
+            </InlineAlert>
+            <button
+              type="button"
+              onClick={() => setRetryCount((count) => count + 1)}
+              className="button-secondary mt-4 w-fit"
+            >
+              <RefreshCw className="h-4 w-4" /> Retry verification
+            </button>
+          </div>
         )}
       </main>
     </div>

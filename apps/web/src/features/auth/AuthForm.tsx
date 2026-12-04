@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { FormEvent, useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -20,9 +20,21 @@ interface AuthFormProps {
   mode: 'login' | 'register';
 }
 
+function safeNextPath(raw: string | null): string {
+  if (!raw || !raw.startsWith('/') || raw.startsWith('//')) return '/connections';
+  if (raw === '/login' || raw.startsWith('/login?') || raw === '/register' || raw.startsWith('/register?')) {
+    return '/connections';
+  }
+  return raw;
+}
+
 export default function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const isRegister = mode === 'register';
+  const rawNext = searchParams.get('next');
+  const nextPath = safeNextPath(rawNext);
+  const nextQuery = rawNext && nextPath !== '/connections' ? `?next=${encodeURIComponent(nextPath)}` : '';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,9 +45,9 @@ export default function AuthForm({ mode }: AuthFormProps) {
 
   useEffect(() => {
     if (hasStoredToken()) {
-      router.replace('/connections');
+      router.replace(nextPath);
     }
-  }, [router]);
+  }, [nextPath, router]);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -62,7 +74,7 @@ export default function AuthForm({ mode }: AuthFormProps) {
       } else {
         await api.login(normalizedEmail, password);
       }
-      router.replace('/connections');
+      router.replace(nextPath);
     } catch (authError) {
       setError(
         authError instanceof ApiError
@@ -202,14 +214,20 @@ export default function AuthForm({ mode }: AuthFormProps) {
             {isRegister ? (
               <>
                 Already have an account?{' '}
-                <Link href="/login" className="font-bold text-indigo-400 hover:text-indigo-300">
+                <Link
+                  href={`/login${nextQuery}`}
+                  className="font-bold text-indigo-400 hover:text-indigo-300"
+                >
                   Sign in
                 </Link>
               </>
             ) : (
               <>
                 New to LangtoQuery?{' '}
-                <Link href="/register" className="font-bold text-indigo-400 hover:text-indigo-300">
+                <Link
+                  href={`/register${nextQuery}`}
+                  className="font-bold text-indigo-400 hover:text-indigo-300"
+                >
                   Create a free account
                 </Link>
               </>
