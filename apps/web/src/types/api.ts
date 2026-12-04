@@ -9,6 +9,19 @@ export interface ApiErrorBody {
   detail?: string | Array<{ msg: string }>;
 }
 
+export interface TokenPair {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_at: number;
+  refresh_expires_at: number;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+}
+
 export interface SavedConnection {
   id: string;
   name: string;

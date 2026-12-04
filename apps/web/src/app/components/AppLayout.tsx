@@ -1,6 +1,19 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { DatabaseZap, GitFork, History, PlugZap, Sparkles } from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import {
+  DatabaseZap,
+  GitFork,
+  History,
+  LoaderCircle,
+  LogOut,
+  PlugZap,
+  Sparkles,
+} from 'lucide-react';
+import { api, ApiError, hasStoredToken } from '@/lib/api';
 
 const navigation = [
   { label: 'Connections', href: '/connections', icon: PlugZap },
@@ -14,6 +27,44 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
+  const router = useRouter();
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [userEmail, setUserEmail] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    async function verifySession() {
+      if (!hasStoredToken()) {
+        router.replace('/login');
+        return;
+      }
+      try {
+        const profile = await api.me();
+        if (!cancelled) {
+          setUserEmail(profile.email);
+          setCheckingAuth(false);
+        }
+      } catch (error) {
+        if (cancelled) return;
+        if (error instanceof ApiError && error.status === 401) {
+          api.logout();
+          router.replace('/login');
+          return;
+        }
+        setCheckingAuth(false);
+      }
+    }
+    void verifySession();
+    return () => {
+      cancelled = true;
+    };
+  }, [router]);
+
+  function handleLogout() {
+    api.logout();
+    router.replace('/login');
+  }
+
   return (
     <div className="relative min-h-screen bg-[#06080d] text-slate-100">
       <div
@@ -49,11 +100,10 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4 ${
-                    active
+                  className={`flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition sm:px-4 ${active
                       ? 'bg-white/10 text-white shadow-sm'
                       : 'text-slate-400 hover:text-slate-200'
-                  }`}
+                    }`}
                 >
                   <item.icon className="h-4 w-4" />
                   <span className="hidden sm:inline">{item.label}</span>
@@ -62,18 +112,42 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
             })}
           </nav>
 
-          <a
-            href="https://github.com/SUSH9391/LangtoQuery"
-            target="_blank"
-            rel="noreferrer"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
-          >
-            <GitFork className="h-4 w-4" />
-            <span className="hidden md:inline">GitHub</span>
-          </a>
+          <div className="flex items-center gap-2">
+            {userEmail && (
+              <span className="hidden max-w-[180px] truncate rounded-lg border border-white/[0.08] bg-white/[0.03] px-3 py-1.5 text-xs font-medium text-slate-300 lg:inline-block">
+                {userEmail}
+              </span>
+            )}
+            <a
+              href="https://github.com/SUSH9391/LangtoQuery"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white md:flex"
+            >
+              <GitFork className="h-4 w-4" />
+              <span className="hidden xl:inline">GitHub</span>
+            </a>
+            <button
+              type="button"
+              onClick={handleLogout}
+              aria-label="Sign out"
+              className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-400 transition hover:bg-white/[0.06] hover:text-white"
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Sign out</span>
+            </button>
+          </div>
         </div>
       </header>
-      <main className="relative z-10">{children}</main>
+      <main className="relative z-10">
+        {checkingAuth ? (
+          <div className="flex min-h-[60vh] items-center justify-center text-sm text-slate-400">
+            <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Checking session…
+          </div>
+        ) : (
+          children
+        )}
+      </main>
     </div>
   );
 }
