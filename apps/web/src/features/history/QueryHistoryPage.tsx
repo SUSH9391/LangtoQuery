@@ -76,7 +76,7 @@ export default function QueryHistoryPage() {
       <PageHeader
         eyebrow="Query History"
         title="A record of approved executions."
-        description="History is written only after you click Run query. QueryMindAI keeps the question, generated SQL, status, and execution metadata—not result row data."
+        description="History is written only after you click Run query. LangtoQuery keeps the question, generated SQL, status, and execution metadata—not result row data."
         action={
           <Link
             href="/query"

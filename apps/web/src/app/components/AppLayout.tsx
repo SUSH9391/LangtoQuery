@@ -21,13 +21,13 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
           <Link
             href="/connections"
             className="flex items-center gap-3"
-            aria-label="QueryMindAI home"
+            aria-label="LangtoQuery home"
           >
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-slate-950 text-white shadow-sm">
               <DatabaseZap className="h-[18px] w-[18px]" />
             </span>
             <span className="hidden min-[440px]:block">
-              <span className="block text-sm font-bold tracking-tight">QueryMindAI</span>
+              <span className="block text-sm font-bold tracking-tight">LangtoQuery</span>
               <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
                 Open source
               </span>

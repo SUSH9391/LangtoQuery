@@ -152,7 +152,7 @@ export default function ConnectionsPage() {
       <PageHeader
         eyebrow="Start here"
         title="Connect a database you already use."
-        description="Add a read-only PostgreSQL connection. QueryMindAI tests it, encrypts the credentials, and builds a schema catalog for safe SQL generation."
+        description="Add a read-only PostgreSQL connection. LangtoQuery tests it, encrypts the credentials, and builds a schema catalog for safe SQL generation."
         action={
           connections.length > 0 ? (
             <Link

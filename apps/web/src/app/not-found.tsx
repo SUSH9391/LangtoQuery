@@ -8,7 +8,7 @@ export default function NotFound() {
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">404</p>
         <h1 className="mt-3 text-4xl font-bold tracking-tight">This page does not exist.</h1>
         <p className="mt-3 text-slate-500">
-          QueryMindAI has three workspaces: Connections, Query, and History.
+          LangtoQuery has three workspaces: Connections, Query, and History.
         </p>
         <Link
           href="/connections"

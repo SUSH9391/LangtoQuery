@@ -16,7 +16,7 @@ Use the generated value for `CONNECTION_ENCRYPTION_KEY`. Session signing is deri
 
 ## Supabase application database
 
-QueryMindAI uses PostgreSQL for its own encrypted connection records, schema snapshots, drafts, verified examples, query history, and audit events. This application database is separate from the customer databases connected through the UI.
+LangtoQuery uses PostgreSQL for its own encrypted connection records, schema snapshots, drafts, verified examples, query history, and audit events. This application database is separate from the customer databases connected through the UI.
 
 Create a Supabase project, then open **Connect** in its dashboard. For a Render service, use the **Session pooler** connection string on port `5432`: it supports persistent application traffic over IPv4. Supabase direct connections are IPv6 by default and may require its paid IPv4 add-on, while transaction pooling on port `6543` has prepared-statement constraints. See [Supabase connection guidance](https://supabase.com/docs/guides/database/connecting-to-postgres).
 

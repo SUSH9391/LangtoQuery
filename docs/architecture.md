@@ -1,10 +1,10 @@
 # Architecture
 
-QueryMindAI remains a modular FastAPI monolith plus a Next.js web application. The API owns identity verification, credential encryption, catalog snapshots, planning, validation, execution, history, and audit records.
+LangtoQuery remains a modular FastAPI monolith plus a Next.js web application. The API owns identity verification, credential encryption, catalog snapshots, planning, validation, execution, history, and audit records.
 
 ```mermaid
 flowchart LR
-  B[Browser] --> W[QueryMindAI Web] --> A[QueryMindAI API]
+  B[Browser] --> W[LangtoQuery Web] --> A[LangtoQuery API]
   A --> C[Connection Manager] --> K[Schema Catalog]
   K --> P[LLM Query Planner] --> V[SQL Validator]
   V --> E[Execution Engine] --> D[(Customer PostgreSQL Database)]

@@ -1,4 +1,4 @@
-# QueryMindAI API
+# LangtoQuery API
 
 The modular FastAPI service turns validated questions into schema-aware PostgreSQL, validates it, executes it read-only, and returns structured results.
 

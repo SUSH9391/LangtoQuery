@@ -1,6 +1,6 @@
-# Run QueryMindAI locally
+# Run LangtoQuery locally
 
-This guide covers a local open-source installation with the real Connections → Query → History workflow. QueryMindAI supports PostgreSQL in the current release. It does not ship fake connection, schema, result, or history data.
+This guide covers a local open-source installation with the real Connections → Query → History workflow. LangtoQuery supports PostgreSQL in the current release. It does not ship fake connection, schema, result, or history data.
 
 ## What runs locally
 
@@ -8,10 +8,10 @@ This guide covers a local open-source installation with the real Connections →
 |---|---|---|
 | Web | `http://localhost:4028` | Connections, Query, and History workspaces |
 | API | `http://localhost:8000` | FastAPI application and `/api/v1` endpoints |
-| Application PostgreSQL | `localhost:5432` | QueryMindAI metadata, encrypted connections, catalogs, drafts, and history |
+| Application PostgreSQL | `localhost:5432` | LangtoQuery metadata, encrypted connections, catalogs, drafts, and history |
 | Ollama (optional profile) | `localhost:11434` | Local SQL-generation provider |
 
-The application PostgreSQL database is QueryMindAI's internal store. The PostgreSQL database you add from the Connections page is a separate, read-only data source.
+The application PostgreSQL database is LangtoQuery's internal store. The PostgreSQL database you add from the Connections page is a separate, read-only data source.
 
 ## Docker Compose setup
 
@@ -72,7 +72,7 @@ ALTER ROLE querymind_reader SET statement_timeout = '10s';
 
 Then open **Connections** and use either the structured form or a `postgresql://` connection URL. The API tests connectivity, checks read-only posture where feasible, introspects the schema, encrypts the credentials, and returns only masked connection fields.
 
-For a hosted QueryMindAI deployment, the target database must be publicly reachable on PostgreSQL port 5432 and use SSL. Keep `ALLOW_PRIVATE_DATABASE_HOSTS=false`.
+For a hosted LangtoQuery deployment, the target database must be publicly reachable on PostgreSQL port 5432 and use SSL. Keep `ALLOW_PRIVATE_DATABASE_HOSTS=false`.
 
 ### Connecting to a database on your own development machine
 
@@ -82,7 +82,7 @@ Private and localhost targets are intentionally blocked by default. For a truste
 ALLOW_PRIVATE_DATABASE_HOSTS=true
 ```
 
-When the API runs in Docker, `localhost` means the API container—not your computer. Use a Docker-reachable hostname such as `host.docker.internal` where your platform supports it, ensure PostgreSQL listens on the Docker-facing interface, and restrict access with PostgreSQL/firewall rules. Never enable private hosts on a public QueryMindAI instance; it weakens the SSRF boundary.
+When the API runs in Docker, `localhost` means the API container—not your computer. Use a Docker-reachable hostname such as `host.docker.internal` where your platform supports it, ensure PostgreSQL listens on the Docker-facing interface, and restrict access with PostgreSQL/firewall rules. Never enable private hosts on a public LangtoQuery instance; it weakens the SSRF boundary.
 
 ## Use the product
 
@@ -90,7 +90,7 @@ When the API runs in Docker, `localhost` means the API container—not your comp
 2. **Query:** select the connection, enter a business question, and click **Generate SQL**.
 3. Review the SQL, explanation, assumptions, and warnings. Generation does not execute anything.
 4. Click **Run query** to approve the exact server-stored draft. The API revalidates it and runs it in a read-only transaction with a timeout and row cap.
-5. **History:** review actual approved executions. QueryMindAI stores SQL and execution metadata but not result rows.
+5. **History:** review actual approved executions. LangtoQuery stores SQL and execution metadata but not result rows.
 
 ## Run without Docker
 

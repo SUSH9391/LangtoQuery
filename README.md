@@ -1,11 +1,11 @@
-# QueryMindAI
+# LangtoQuery
 > Ask questions, not SQL.
 
-QueryMindAI is an open-source AI data workspace that lets users connect a read-only database and query it safely using natural language.
+LangtoQuery is an open-source AI data workspace that lets users connect a read-only database and query it safely using natural language.
 
 ## Current status
 
-QueryMindAI is an early production-minded release. Implemented today: encrypted saved PostgreSQL connections, public-host SSRF checks, SSL connections, catalog snapshots, structured SQL generation, explicit approval drafts, parser/table validation, read-only execution, verified examples, history, audit events, Docker Compose, and Render configuration. Signed anonymous workspace sessions provide ownership isolation for the public demo; account login and enterprise identity integration remain roadmap work.
+LangtoQuery is an early production-minded release. Implemented today: encrypted saved PostgreSQL connections, public-host SSRF checks, SSL connections, catalog snapshots, structured SQL generation, explicit approval drafts, parser/table validation, read-only execution, verified examples, history, audit events, Docker Compose, and Render configuration. Signed anonymous workspace sessions provide ownership isolation for the public demo; account login and enterprise identity integration remain roadmap work.
 
 ## Product workflow
 
@@ -30,7 +30,7 @@ No dashboard metrics, schemas, connections, query results, or history records ar
 
 ```mermaid
 flowchart LR
-  B[Browser] --> W[QueryMindAI Web] --> A[QueryMindAI API]
+  B[Browser] --> W[LangtoQuery Web] --> A[LangtoQuery API]
   A --> C[Connection Manager] --> S[Schema Catalog]
   S --> L[LLM Query Planner] --> V[SQL Validator]
   V --> E[Execution Engine] --> D[(Customer PostgreSQL Database)]
@@ -155,4 +155,4 @@ The API validates question size, limits generated SQL length, rejects comments/m
 
 Current limitations include PostgreSQL-only execution, publicly reachable hosts only, provider-dependent SQL quality, application-level encryption rather than a managed vault, anonymous browser-bound sessions rather than account authentication, no rate limiter, and no guaranteed detection of inherited write privileges.
 
-Roadmap: OIDC accounts and organizations, MySQL, richer history review, execution-backed evaluations, observability exports, and a customer-side connector for private databases: `Customer Database → QueryMind Connector inside customer network → outbound TLS → QueryMindAI Cloud`. The connector is documented only and is not implemented.
+Roadmap: OIDC accounts and organizations, MySQL, richer history review, execution-backed evaluations, observability exports, and a customer-side connector for private databases: `Customer Database → LangtoQuery Connector inside customer network → outbound TLS → LangtoQuery Cloud`. The connector is documented only and is not implemented.

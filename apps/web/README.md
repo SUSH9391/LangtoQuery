@@ -1,6 +1,6 @@
-# QueryMindAI web
+# LangtoQuery web
 
-Next.js 15, React 19, TypeScript, and Tailwind UI for QueryMindAI.
+Next.js 15, React 19, TypeScript, and Tailwind UI for LangtoQuery.
 
 ## Product routes
 
@@ -39,4 +39,4 @@ The multi-stage Dockerfile builds a standalone, non-root image. Pass `NEXT_PUBLI
 
 Use Connections, AI Query Assistant, Generated SQL, Verified Example, Schema Catalog, and Query History. Product data must come from the API. Do not add sample metrics or fabricated operational records. Never describe stored examples as model training.
 
-For the complete repository setup, database role, local-database caveat, and troubleshooting steps, read [Run QueryMindAI locally](../../docs/local-development.md).
+For the complete repository setup, database role, local-database caveat, and troubleshooting steps, read [Run LangtoQuery locally](../../docs/local-development.md).

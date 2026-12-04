@@ -1,8 +1,8 @@
-# QueryMindAI — LLM Evaluation, Security & Readiness Report
+# LangtoQuery — LLM Evaluation, Security & Readiness Report
 
 ## 1. Checklist Audit (What Exists vs. What's Missing)
 
-| Area | Implemented in QueryMindAI | Missing / Gaps |
+| Area | Implemented in LangtoQuery | Missing / Gaps |
 |---|---|---|
 | **LLM Guardrails (Input)** | `QueryRequest` enforces length (`MAX_QUESTION_LENGTH=1000`) and requires alphanumeric characters. | No prompt-injection detection, PII detection/masking, content moderation, or rate limiting. |
 | **LLM Guardrails (Output)** | Strict Pydantic `SQLGeneration` schema (`extra="forbid"`, `confidence` 0–1). | No hallucination/faithfulness check against returned rows, no refusal handling, no output sanitization. |

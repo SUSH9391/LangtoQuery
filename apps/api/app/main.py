@@ -16,7 +16,7 @@ from app.db.session import engine
 
 configure_logging()
 logger = logging.getLogger(__name__)
-app = FastAPI(title="QueryMindAI API", version="0.1.0")
+app = FastAPI(title="LangtoQuery API", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ALLOW_ORIGINS,
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 app.include_router(query_router, prefix="/api/v1", tags=["analytics"])

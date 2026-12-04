@@ -14,7 +14,7 @@ DNS rebinding and provider/network behavior can still create residual risk becau
 
 ## SQL and data exposure
 
-Generated SQL is untrusted. QueryMindAI enforces one PostgreSQL SELECT or WITH…SELECT, rejects comments, additional statements, DDL/DML/COPY/admin commands and selected unsafe functions, checks parsed table references against the saved catalog, caps SQL length and LIMIT, and never executes during generation. Approval executes the exact server-stored draft only after revalidation, in `SET TRANSACTION READ ONLY` with a local statement timeout and rollback. A dedicated database role remains the primary boundary.
+Generated SQL is untrusted. LangtoQuery enforces one PostgreSQL SELECT or WITH…SELECT, rejects comments, additional statements, DDL/DML/COPY/admin commands and selected unsafe functions, checks parsed table references against the saved catalog, caps SQL length and LIMIT, and never executes during generation. Approval executes the exact server-stored draft only after revalidation, in `SET TRANSACTION READ ONLY` with a local statement timeout and rollback. A dedicated database role remains the primary boundary.
 
 Read-only detection checks direct table grants and `default_transaction_read_only`, but inherited roles and unusual privilege arrangements prevent a guarantee. An inconclusive result produces a warning. Prompts contain bounded schema names/types/relationships and may include verified SQL examples; they never contain credentials or row data. Results are returned to the browser but not persisted in history.
 
@@ -22,4 +22,4 @@ Current limitations: no rate limiting, account authentication, enterprise vault,
 
 ## Private database roadmap
 
-Planned, not implemented: `Customer Database → QueryMind Connector running inside customer network → outbound TLS connection → QueryMindAI Cloud`. This would avoid publicly exposing a database. No customer-side connector exists in this branch.
+Planned, not implemented: `Customer Database → LangtoQuery Connector running inside customer network → outbound TLS connection → LangtoQuery Cloud`. This would avoid publicly exposing a database. No customer-side connector exists in this branch.

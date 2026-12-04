@@ -117,7 +117,7 @@ export default function QueryWorkspace() {
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `querymind-query-${result.query_id}.csv`;
+    link.download = `langtoquery-query-${result.query_id}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -129,7 +129,7 @@ export default function QueryWorkspace() {
       <PageHeader
         eyebrow="AI Query Assistant"
         title="Ask a business question. Review the SQL."
-        description="QueryMindAI uses the selected database catalog to generate explainable PostgreSQL. Nothing runs until you approve the validated draft."
+        description="LangtoQuery uses the selected database catalog to generate explainable PostgreSQL. Nothing runs until you approve the validated draft."
         action={
           <Link href="/history" className="button-secondary">
             View query history <ArrowRight className="h-4 w-4" />
@@ -148,7 +148,7 @@ export default function QueryWorkspace() {
             Connect a database before generating SQL
           </h2>
           <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
-            QueryMindAI needs a live schema catalog to ground table names, columns, and
+            LangtoQuery needs a live schema catalog to ground table names, columns, and
             relationships.
           </p>
           <Link
