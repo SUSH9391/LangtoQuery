@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ArrowRight,
@@ -8,6 +9,7 @@ import {
   CheckCircle2,
   Clock3,
   Code2,
+  Copy,
   Database,
   Download,
   LoaderCircle,
@@ -26,10 +28,16 @@ function errorMessage(error: unknown, fallback: string) {
 }
 
 export default function QueryWorkspace() {
+  const searchParams = useSearchParams();
+  const initialConnectionId = searchParams.get('connectionId') || '';
+  const initialQuestion = searchParams.get('question') || '';
+
   const [connections, setConnections] = useState<SavedConnection[]>([]);
   const [connectionId, setConnectionId] = useState('');
-  const [question, setQuestion] = useState('');
+  const [question, setQuestion] = useState(initialQuestion);
   const [draft, setDraft] = useState<QueryDraft | null>(null);
+  const [draftExpired, setDraftExpired] = useState(false);
+  const [copiedDraft, setCopiedDraft] = useState(false);
   const [result, setResult] = useState<QueryExecution | null>(null);
   const [loadingConnections, setLoadingConnections] = useState(true);
   const [busy, setBusy] = useState<'generate' | 'execute' | 'save' | ''>('');
@@ -41,23 +49,57 @@ export default function QueryWorkspace() {
     try {
       const items = await api.listConnections();
       setConnections(items);
-      setConnectionId((current) => current || items[0]?.id || '');
+      setConnectionId((current) => {
+        if (current && items.some((item) => item.id === current)) return current;
+        if (initialConnectionId && items.some((item) => item.id === initialConnectionId)) {
+          return initialConnectionId;
+        }
+        return items[0]?.id || '';
+      });
     } catch (loadError) {
       setError(errorMessage(loadError, 'Could not load database connections.'));
     } finally {
       setLoadingConnections(false);
     }
-  }, []);
+  }, [initialConnectionId]);
 
   useEffect(() => {
     void loadConnections();
   }, [loadConnections]);
 
+  useEffect(() => {
+    if (!draft) {
+      setDraftExpired(false);
+      return;
+    }
+    const remainingMs = new Date(draft.expires_at).getTime() - Date.now();
+    if (remainingMs <= 0) {
+      setDraftExpired(true);
+      return;
+    }
+    setDraftExpired(false);
+    const timer = window.setTimeout(() => setDraftExpired(true), remainingMs);
+    return () => window.clearTimeout(timer);
+  }, [draft]);
+
   function resetDraft() {
     setDraft(null);
+    setDraftExpired(false);
+    setCopiedDraft(false);
     setResult(null);
     setError('');
     setNotice('');
+  }
+
+  async function copyDraftSql() {
+    if (!draft) return;
+    try {
+      await navigator.clipboard.writeText(draft.sql);
+      setCopiedDraft(true);
+      window.setTimeout(() => setCopiedDraft(false), 1600);
+    } catch {
+      setError('Your browser could not copy the SQL to the clipboard.');
+    }
   }
 
   async function generate() {
@@ -251,25 +293,50 @@ export default function QueryWorkspace() {
                       </p>
                     </div>
                   </div>
-                  <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
-                    <Check className="h-3 w-3" /> Safe to review
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyDraftSql()}
+                      className="button-secondary py-1.5 text-xs"
+                    >
+                      {copiedDraft ? (
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                      {copiedDraft ? 'Copied' : 'Copy SQL'}
+                    </button>
+                    {draftExpired ? (
+                      <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
+                        Draft expired
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                        <Check className="h-3 w-3" /> Safe to review
+                      </span>
+                    )}
+                  </div>
                 </div>
                 <pre className="max-h-[440px] overflow-auto whitespace-pre-wrap bg-slate-950 p-5 text-sm leading-7 text-slate-100">
                   {draft.sql}
                 </pre>
                 <div className="border-t border-slate-200 p-5">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                    <p className="flex items-center gap-2 text-xs leading-5 text-slate-500">
-                      <Clock3 className="h-4 w-4 shrink-0" /> Draft expires at{' '}
-                      {new Date(draft.expires_at).toLocaleTimeString()}. SQL is revalidated
-                      immediately before execution.
+                    <p
+                      className={`flex items-center gap-2 text-xs leading-5 ${
+                        draftExpired ? 'font-semibold text-amber-700' : 'text-slate-500'
+                      }`}
+                    >
+                      <Clock3 className="h-4 w-4 shrink-0" />
+                      {draftExpired
+                        ? `Draft expired at ${new Date(draft.expires_at).toLocaleTimeString()}. Click Generate SQL to create a fresh draft.`
+                        : `Draft expires at ${new Date(draft.expires_at).toLocaleTimeString()}. SQL is revalidated immediately before execution.`}
                     </p>
                     <button
                       type="button"
                       onClick={() => void execute()}
-                      disabled={Boolean(busy)}
-                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:opacity-50"
+                      disabled={Boolean(busy) || draftExpired}
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       {busy === 'execute' ? (
                         <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -365,9 +432,9 @@ export default function QueryWorkspace() {
                   <table className="w-full min-w-max text-left text-sm">
                     <thead className="sticky top-0 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                       <tr>
-                        {result.columns.map((column) => (
+                        {result.columns.map((column, columnIndex) => (
                           <th
-                            key={column}
+                            key={`${column}-${columnIndex}`}
                             className="border-b border-slate-200 px-5 py-3 font-bold"
                           >
                             {column}
@@ -378,9 +445,9 @@ export default function QueryWorkspace() {
                     <tbody className="divide-y divide-slate-100">
                       {result.rows.map((row, rowIndex) => (
                         <tr key={rowIndex} className="hover:bg-slate-50">
-                          {result.columns.map((column) => (
+                          {result.columns.map((column, columnIndex) => (
                             <td
-                              key={column}
+                              key={`${column}-${columnIndex}`}
                               className="max-w-sm px-5 py-3 font-mono text-xs text-slate-700"
                             >
                               <span className="line-clamp-3">
@@ -429,8 +496,8 @@ function DetailList({
         <ul
           className={`mt-3 space-y-2 text-sm leading-6 ${tone === 'warning' ? 'text-amber-800' : 'text-slate-600'}`}
         >
-          {items.map((item) => (
-            <li key={item} className="flex gap-2">
+          {items.map((item, index) => (
+            <li key={`${item}-${index}`} className="flex gap-2">
               <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-current" /> {item}
             </li>
           ))}

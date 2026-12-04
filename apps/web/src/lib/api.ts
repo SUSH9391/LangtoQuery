@@ -21,21 +21,35 @@ export class ApiError extends Error {
   }
 }
 
+let pendingSession: Promise<string> | null = null;
+
 async function sessionToken(): Promise<string> {
   const stored = window.localStorage.getItem(TOKEN_KEY);
   if (stored) return stored;
-  const response = await fetch(`${API_BASE_URL}/auth/session`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-  });
-  if (!response.ok)
-    throw new ApiError('Could not create a secure workspace session', response.status);
-  const body = (await response.json()) as { access_token: string };
-  window.localStorage.setItem(TOKEN_KEY, body.access_token);
-  return body.access_token;
+  if (!pendingSession) {
+    pendingSession = (async () => {
+      const response = await fetch(`${API_BASE_URL}/auth/session`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (!response.ok)
+        throw new ApiError('Could not create a secure workspace session', response.status);
+      const body = (await response.json()) as { access_token: string };
+      window.localStorage.setItem(TOKEN_KEY, body.access_token);
+      return body.access_token;
+    })().finally(() => {
+      pendingSession = null;
+    });
+  }
+  return pendingSession;
 }
 
-async function request<T>(path: string, init?: RequestInit, authenticated = false): Promise<T> {
+async function request<T>(
+  path: string,
+  init?: RequestInit,
+  authenticated = false,
+  retried = false
+): Promise<T> {
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
@@ -49,6 +63,11 @@ async function request<T>(path: string, init?: RequestInit, authenticated = fals
         ...init?.headers,
       },
     });
+    if (response.status === 401 && authenticated && !retried) {
+      window.localStorage.removeItem(TOKEN_KEY);
+      window.clearTimeout(timeout);
+      return request<T>(path, init, authenticated, true);
+    }
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     if (!response.ok) {
       if (response.status === 401 && authenticated) window.localStorage.removeItem(TOKEN_KEY);
