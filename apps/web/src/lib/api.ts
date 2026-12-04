@@ -28,15 +28,26 @@ async function sessionToken(): Promise<string> {
   if (stored) return stored;
   if (!pendingSession) {
     pendingSession = (async () => {
-      const response = await fetch(`${API_BASE_URL}/auth/session`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (!response.ok)
-        throw new ApiError('Could not create a secure workspace session', response.status);
-      const body = (await response.json()) as { access_token: string };
-      window.localStorage.setItem(TOKEN_KEY, body.access_token);
-      return body.access_token;
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
+      try {
+        const response = await fetch(`${API_BASE_URL}/auth/session`, {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json' },
+        });
+        if (!response.ok)
+          throw new ApiError('Could not create a secure workspace session', response.status);
+        const body = (await response.json()) as { access_token: string };
+        window.localStorage.setItem(TOKEN_KEY, body.access_token);
+        return body.access_token;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError')
+          throw new ApiError('Request timed out', 408);
+        throw error;
+      } finally {
+        window.clearTimeout(timeout);
+      }
     })().finally(() => {
       pendingSession = null;
     });
@@ -64,13 +75,21 @@ async function request<T>(
       },
     });
     if (response.status === 401 && authenticated && !retried) {
-      window.localStorage.removeItem(TOKEN_KEY);
+      if (window.localStorage.getItem(TOKEN_KEY) === token) {
+        window.localStorage.removeItem(TOKEN_KEY);
+      }
       window.clearTimeout(timeout);
       return request<T>(path, init, authenticated, true);
     }
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     if (!response.ok) {
-      if (response.status === 401 && authenticated) window.localStorage.removeItem(TOKEN_KEY);
+      if (
+        response.status === 401 &&
+        authenticated &&
+        window.localStorage.getItem(TOKEN_KEY) === token
+      ) {
+        window.localStorage.removeItem(TOKEN_KEY);
+      }
       const validation = Array.isArray(body.detail)
         ? body.detail.map((item) => item.msg).join(', ')
         : body.detail;

@@ -82,6 +82,7 @@ export default function ConnectionsPage() {
     try {
       const created = await api.createConnection(body);
       form.reset();
+      setShowUrl(false);
       setNotice(`${created.name} was tested, encrypted, and saved.`);
       await loadConnections();
     } catch (createError) {
@@ -454,6 +455,7 @@ export default function ConnectionsPage() {
                     <SchemaCatalog
                       catalog={catalog}
                       refreshing={activeAction === `schema:${connection.id}`}
+                      disabled={busy}
                       onRefresh={() => void showSchema(connection, true)}
                     />
                   )}
@@ -488,10 +490,12 @@ function Field({
 function SchemaCatalog({
   catalog,
   refreshing,
+  disabled,
   onRefresh,
 }: {
   catalog: CatalogResponse;
   refreshing: boolean;
+  disabled: boolean;
   onRefresh: () => void;
 }) {
   const objectCount = catalog.metadata.schemas.reduce(
@@ -511,7 +515,7 @@ function SchemaCatalog({
         <button
           type="button"
           onClick={onRefresh}
-          disabled={refreshing}
+          disabled={disabled}
           className="button-secondary w-fit"
         >
           <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh schema
