@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -42,7 +42,9 @@ export default function QueryWorkspace() {
   const [question, setQuestion] = useState(initialQuestion);
   const [draft, setDraft] = useState<QueryDraft | null>(null);
   const [draftExpired, setDraftExpired] = useState(false);
-  const [copiedDraft, setCopiedDraft] = useState(false);
+  const [copiedDraftId, setCopiedDraftId] = useState<string | null>(null);
+  const activeDraftIdRef = useRef<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
   const [result, setResult] = useState<QueryExecution | null>(null);
   const [loadingConnections, setLoadingConnections] = useState(true);
   const [busy, setBusy] = useState<'generate' | 'execute' | 'save' | ''>('');
@@ -73,6 +75,7 @@ export default function QueryWorkspace() {
   }, [loadConnections]);
 
   useEffect(() => {
+    activeDraftIdRef.current = draft?.draft_id ?? null;
     if (!draft) {
       setDraftExpired(false);
       return;
@@ -87,10 +90,25 @@ export default function QueryWorkspace() {
     return () => window.clearTimeout(timer);
   }, [draft]);
 
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+    };
+  }, []);
+
+  function clearCopyFeedback() {
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = null;
+    }
+    setCopiedDraftId(null);
+  }
+
   function resetDraft() {
+    activeDraftIdRef.current = null;
+    clearCopyFeedback();
     setDraft(null);
     setDraftExpired(false);
-    setCopiedDraft(false);
     setResult(null);
     setError('');
     setNotice('');
@@ -98,17 +116,28 @@ export default function QueryWorkspace() {
 
   async function copyDraftSql() {
     if (!draft) return;
+    const targetDraftId = draft.draft_id;
+    const targetSql = draft.sql;
     try {
-      await navigator.clipboard.writeText(draft.sql);
-      setCopiedDraft(true);
-      window.setTimeout(() => setCopiedDraft(false), 1600);
+      await navigator.clipboard.writeText(targetSql);
+      if (activeDraftIdRef.current !== targetDraftId) return;
+      clearCopyFeedback();
+      setCopiedDraftId(targetDraftId);
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedDraftId((current) => (current === targetDraftId ? null : current));
+        copyTimerRef.current = null;
+      }, 1600);
     } catch {
-      setError('Your browser could not copy the SQL to the clipboard.');
+      if (activeDraftIdRef.current === targetDraftId) {
+        setError('Your browser could not copy the SQL to the clipboard.');
+      }
     }
   }
 
   async function generate() {
     if (!connectionId || !question.trim()) return;
+    activeDraftIdRef.current = null;
+    clearCopyFeedback();
     setBusy('generate');
     setError('');
     setNotice('');
@@ -304,12 +333,12 @@ export default function QueryWorkspace() {
                       onClick={() => void copyDraftSql()}
                       className="button-secondary py-1.5 text-xs"
                     >
-                      {copiedDraft ? (
+                      {copiedDraftId === draft.draft_id ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
-                      {copiedDraft ? 'Copied' : 'Copy SQL'}
+                      {copiedDraftId === draft.draft_id ? 'Copied' : 'Copy SQL'}
                     </button>
                     {draftExpired ? (
                       <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-bold text-amber-700">
