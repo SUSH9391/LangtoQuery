@@ -45,14 +45,13 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
           setCheckingAuth(false);
         }
       } catch (error) {
+        if (cancelled) return;
         if (error instanceof ApiError && error.status === 401) {
           api.logout();
           router.replace('/login');
           return;
         }
-        if (!cancelled) {
-          setCheckingAuth(false);
-        }
+        setCheckingAuth(false);
       }
     }
     void verifySession();

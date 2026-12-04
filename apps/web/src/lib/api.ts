@@ -24,30 +24,55 @@ export class ApiError extends Error {
   }
 }
 
-export function hasStoredToken(): boolean {
-  if (typeof window === 'undefined') return false;
-  return Boolean(window.localStorage.getItem(TOKEN_KEY));
+let sessionGeneration = 0;
+
+function safeGetItem(key: string): string | null {
+  try {
+    return typeof window === 'undefined' ? null : window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 
-export function storeTokens(pair: TokenPair): void {
-  window.localStorage.setItem(TOKEN_KEY, pair.access_token);
-  window.localStorage.setItem(REFRESH_TOKEN_KEY, pair.refresh_token);
+function safeRemoveItem(key: string): void {
+  try {
+    if (typeof window !== 'undefined') window.localStorage.removeItem(key);
+  } catch {
+    // Ignore storage errors during cleanup.
+  }
+}
+
+export function hasStoredToken(): boolean {
+  return Boolean(safeGetItem(TOKEN_KEY));
+}
+
+export function storeTokens(pair: TokenPair, bumpGeneration = true): void {
+  if (bumpGeneration) sessionGeneration += 1;
+  try {
+    window.localStorage.setItem(TOKEN_KEY, pair.access_token);
+    window.localStorage.setItem(REFRESH_TOKEN_KEY, pair.refresh_token);
+  } catch {
+    throw new ApiError('Browser storage is unavailable; enable storage to sign in.', 500);
+  }
 }
 
 export function clearTokens(): void {
-  window.localStorage.removeItem(TOKEN_KEY);
-  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+  sessionGeneration += 1;
+  pendingRefresh = null;
+  safeRemoveItem(TOKEN_KEY);
+  safeRemoveItem(REFRESH_TOKEN_KEY);
 }
 
 let pendingRefresh: Promise<string> | null = null;
 
 async function refreshAccessToken(): Promise<string> {
-  const refreshToken = window.localStorage.getItem(REFRESH_TOKEN_KEY);
+  const refreshToken = safeGetItem(REFRESH_TOKEN_KEY);
   if (!refreshToken) {
     clearTokens();
     throw new ApiError('Your session has expired. Please sign in again.', 401);
   }
   if (!pendingRefresh) {
+    const generation = sessionGeneration;
     pendingRefresh = (async () => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -59,11 +84,23 @@ async function refreshAccessToken(): Promise<string> {
           body: JSON.stringify({ refresh_token: refreshToken }),
         });
         if (!response.ok) {
-          clearTokens();
-          throw new ApiError('Your session has expired. Please sign in again.', response.status);
+          const invalidSession =
+            response.status === 400 || response.status === 401 || response.status === 403;
+          if (invalidSession && generation === sessionGeneration) {
+            clearTokens();
+          }
+          throw new ApiError(
+            invalidSession
+              ? 'Your session has expired. Please sign in again.'
+              : 'Could not refresh your session; please try again.',
+            response.status
+          );
         }
         const pair = (await response.json()) as TokenPair;
-        storeTokens(pair);
+        if (generation !== sessionGeneration) {
+          throw new ApiError('Your session changed; please sign in again.', 401);
+        }
+        storeTokens(pair, false);
         return pair.access_token;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError')
@@ -90,9 +127,9 @@ async function request<T>(
   try {
     let token: string | null = null;
     if (authenticated) {
-      token = window.localStorage.getItem(TOKEN_KEY);
+      token = safeGetItem(TOKEN_KEY);
       if (!token) {
-        if (window.localStorage.getItem(REFRESH_TOKEN_KEY)) {
+        if (safeGetItem(REFRESH_TOKEN_KEY)) {
           token = await refreshAccessToken();
         } else {
           throw new ApiError('Please sign in to continue', 401);
@@ -112,22 +149,18 @@ async function request<T>(
 
     if (response.status === 401 && authenticated && !retried) {
       window.clearTimeout(timeout);
-      if (window.localStorage.getItem(REFRESH_TOKEN_KEY)) {
+      if (safeGetItem(REFRESH_TOKEN_KEY)) {
         await refreshAccessToken();
         return request<T>(path, init, authenticated, true);
       }
-      if (window.localStorage.getItem(TOKEN_KEY) === token) {
+      if (safeGetItem(TOKEN_KEY) === token) {
         clearTokens();
       }
     }
 
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     if (!response.ok) {
-      if (
-        response.status === 401 &&
-        authenticated &&
-        window.localStorage.getItem(TOKEN_KEY) === token
-      ) {
+      if (response.status === 401 && authenticated && safeGetItem(TOKEN_KEY) === token) {
         clearTokens();
       }
       const validation = Array.isArray(body.detail)
