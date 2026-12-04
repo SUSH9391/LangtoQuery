@@ -4,10 +4,10 @@ import QueryWorkspace from '@/features/query/QueryWorkspace';
 
 export default function QueryRoute() {
   return (
-    <AppLayout activeRoute="/query">
-      <Suspense fallback={null}>
+    <Suspense fallback={null}>
+      <AppLayout activeRoute="/query">
         <QueryWorkspace />
-      </Suspense>
-    </AppLayout>
+      </AppLayout>
+    </Suspense>
   );
 }

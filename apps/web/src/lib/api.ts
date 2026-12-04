@@ -13,6 +13,7 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/a
 const API_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS || 30000);
 const TOKEN_KEY = 'querymind_workspace_token';
 const REFRESH_TOKEN_KEY = 'querymind_refresh_token';
+const SESSION_REVISION_KEY = 'querymind_session_revision';
 
 export class ApiError extends Error {
   constructor(
@@ -43,11 +44,39 @@ function safeRemoveItem(key: string): void {
   }
 }
 
+function restoreItem(key: string, previous: string | null): void {
+  try {
+    if (typeof window === 'undefined') return;
+    if (previous === null) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, previous);
+    }
+  } catch {
+    // Ignore storage errors during rollback.
+  }
+}
+
+function newSessionRevision(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export function hasStoredToken(): boolean {
   return Boolean(safeGetItem(TOKEN_KEY));
 }
 
 export function storeTokens(pair: TokenPair, bumpGeneration = true): void {
+  const previousGeneration = sessionGeneration;
+  const previousAccess = safeGetItem(TOKEN_KEY);
+  const previousRefresh = safeGetItem(REFRESH_TOKEN_KEY);
+  const previousRevision = safeGetItem(SESSION_REVISION_KEY);
+  const nextRevision = bumpGeneration
+    ? newSessionRevision()
+    : previousRevision || newSessionRevision();
+
   if (bumpGeneration) {
     sessionGeneration += 1;
     pendingRefresh = null;
@@ -55,7 +84,12 @@ export function storeTokens(pair: TokenPair, bumpGeneration = true): void {
   try {
     window.localStorage.setItem(TOKEN_KEY, pair.access_token);
     window.localStorage.setItem(REFRESH_TOKEN_KEY, pair.refresh_token);
+    window.localStorage.setItem(SESSION_REVISION_KEY, nextRevision);
   } catch {
+    sessionGeneration = previousGeneration;
+    restoreItem(TOKEN_KEY, previousAccess);
+    restoreItem(REFRESH_TOKEN_KEY, previousRefresh);
+    restoreItem(SESSION_REVISION_KEY, previousRevision);
     throw new ApiError('Browser storage is unavailable; enable storage to sign in.', 500);
   }
 }
@@ -65,6 +99,7 @@ export function clearTokens(): void {
   pendingRefresh = null;
   safeRemoveItem(TOKEN_KEY);
   safeRemoveItem(REFRESH_TOKEN_KEY);
+  safeRemoveItem(SESSION_REVISION_KEY);
 }
 
 async function refreshAccessToken(): Promise<string> {
@@ -75,6 +110,7 @@ async function refreshAccessToken(): Promise<string> {
   }
   if (!pendingRefresh) {
     const generation = sessionGeneration;
+    const startRevision = safeGetItem(SESSION_REVISION_KEY);
     const refreshPromise = (async () => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
@@ -85,10 +121,12 @@ async function refreshAccessToken(): Promise<string> {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: refreshToken }),
         });
+        const sameSession =
+          generation === sessionGeneration && safeGetItem(SESSION_REVISION_KEY) === startRevision;
         if (!response.ok) {
           const invalidSession =
             response.status === 400 || response.status === 401 || response.status === 403;
-          if (invalidSession && generation === sessionGeneration) {
+          if (invalidSession && sameSession) {
             clearTokens();
           }
           throw new ApiError(
@@ -99,7 +137,7 @@ async function refreshAccessToken(): Promise<string> {
           );
         }
         const pair = (await response.json()) as TokenPair;
-        if (generation !== sessionGeneration) {
+        if (!sameSession) {
           throw new ApiError('Your session changed; please sign in again.', 401);
         }
         storeTokens(pair, false);
@@ -127,6 +165,7 @@ async function request<T>(
   authenticated = false,
   retried = false
 ): Promise<T> {
+  const requestGeneration = sessionGeneration;
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
@@ -154,8 +193,14 @@ async function request<T>(
 
     if (response.status === 401 && authenticated && !retried) {
       window.clearTimeout(timeout);
+      if (requestGeneration !== sessionGeneration) {
+        throw new ApiError('Your session changed; please sign in again.', 401);
+      }
       if (safeGetItem(REFRESH_TOKEN_KEY)) {
         await refreshAccessToken();
+        if (requestGeneration !== sessionGeneration) {
+          throw new ApiError('Your session changed; please sign in again.', 401);
+        }
         return request<T>(path, init, authenticated, true);
       }
       if (safeGetItem(TOKEN_KEY) === token) {
