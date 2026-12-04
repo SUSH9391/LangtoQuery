@@ -5,11 +5,14 @@ import type {
   QueryExecution,
   QueryHistoryItem,
   SavedConnection,
+  TokenPair,
+  UserProfile,
 } from '@/types/api';
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/v1';
 const API_TIMEOUT_MS = Number(process.env.NEXT_PUBLIC_API_TIMEOUT_MS || 30000);
 const TOKEN_KEY = 'querymind_workspace_token';
+const REFRESH_TOKEN_KEY = 'querymind_refresh_token';
 
 export class ApiError extends Error {
   constructor(
@@ -21,26 +24,47 @@ export class ApiError extends Error {
   }
 }
 
-let pendingSession: Promise<string> | null = null;
+export function hasStoredToken(): boolean {
+  if (typeof window === 'undefined') return false;
+  return Boolean(window.localStorage.getItem(TOKEN_KEY));
+}
 
-async function sessionToken(): Promise<string> {
-  const stored = window.localStorage.getItem(TOKEN_KEY);
-  if (stored) return stored;
-  if (!pendingSession) {
-    pendingSession = (async () => {
+export function storeTokens(pair: TokenPair): void {
+  window.localStorage.setItem(TOKEN_KEY, pair.access_token);
+  window.localStorage.setItem(REFRESH_TOKEN_KEY, pair.refresh_token);
+}
+
+export function clearTokens(): void {
+  window.localStorage.removeItem(TOKEN_KEY);
+  window.localStorage.removeItem(REFRESH_TOKEN_KEY);
+}
+
+let pendingRefresh: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = window.localStorage.getItem(REFRESH_TOKEN_KEY);
+  if (!refreshToken) {
+    clearTokens();
+    throw new ApiError('Your session has expired. Please sign in again.', 401);
+  }
+  if (!pendingRefresh) {
+    pendingRefresh = (async () => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
       try {
-        const response = await fetch(`${API_BASE_URL}/auth/session`, {
+        const response = await fetch(`${API_BASE_URL}/auth/refresh`, {
           method: 'POST',
           signal: controller.signal,
           headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: refreshToken }),
         });
-        if (!response.ok)
-          throw new ApiError('Could not create a secure workspace session', response.status);
-        const body = (await response.json()) as { access_token: string };
-        window.localStorage.setItem(TOKEN_KEY, body.access_token);
-        return body.access_token;
+        if (!response.ok) {
+          clearTokens();
+          throw new ApiError('Your session has expired. Please sign in again.', response.status);
+        }
+        const pair = (await response.json()) as TokenPair;
+        storeTokens(pair);
+        return pair.access_token;
       } catch (error) {
         if (error instanceof DOMException && error.name === 'AbortError')
           throw new ApiError('Request timed out', 408);
@@ -49,10 +73,10 @@ async function sessionToken(): Promise<string> {
         window.clearTimeout(timeout);
       }
     })().finally(() => {
-      pendingSession = null;
+      pendingRefresh = null;
     });
   }
-  return pendingSession;
+  return pendingRefresh;
 }
 
 async function request<T>(
@@ -64,7 +88,18 @@ async function request<T>(
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
-    const token = authenticated ? await sessionToken() : null;
+    let token: string | null = null;
+    if (authenticated) {
+      token = window.localStorage.getItem(TOKEN_KEY);
+      if (!token) {
+        if (window.localStorage.getItem(REFRESH_TOKEN_KEY)) {
+          token = await refreshAccessToken();
+        } else {
+          throw new ApiError('Please sign in to continue', 401);
+        }
+      }
+    }
+
     const response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
       signal: controller.signal,
@@ -74,13 +109,18 @@ async function request<T>(
         ...init?.headers,
       },
     });
+
     if (response.status === 401 && authenticated && !retried) {
-      if (window.localStorage.getItem(TOKEN_KEY) === token) {
-        window.localStorage.removeItem(TOKEN_KEY);
-      }
       window.clearTimeout(timeout);
-      return request<T>(path, init, authenticated, true);
+      if (window.localStorage.getItem(REFRESH_TOKEN_KEY)) {
+        await refreshAccessToken();
+        return request<T>(path, init, authenticated, true);
+      }
+      if (window.localStorage.getItem(TOKEN_KEY) === token) {
+        clearTokens();
+      }
     }
+
     const body = (await response.json().catch(() => ({}))) as ApiErrorBody;
     if (!response.ok) {
       if (
@@ -88,7 +128,7 @@ async function request<T>(
         authenticated &&
         window.localStorage.getItem(TOKEN_KEY) === token
       ) {
-        window.localStorage.removeItem(TOKEN_KEY);
+        clearTokens();
       }
       const validation = Array.isArray(body.detail)
         ? body.detail.map((item) => item.msg).join(', ')
@@ -110,6 +150,26 @@ async function request<T>(
 }
 
 export const api = {
+  register: async (email: string, password: string) => {
+    const pair = await request<TokenPair>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    storeTokens(pair);
+    return pair;
+  },
+  login: async (email: string, password: string) => {
+    const pair = await request<TokenPair>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+    storeTokens(pair);
+    return pair;
+  },
+  me: () => request<UserProfile>('/auth/me', undefined, true),
+  logout: () => {
+    clearTokens();
+  },
   listConnections: () => request<SavedConnection[]>('/connections', undefined, true),
   createConnection: (body: Record<string, unknown>) =>
     request<SavedConnection>('/connections', { method: 'POST', body: JSON.stringify(body) }, true),
