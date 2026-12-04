@@ -161,7 +161,7 @@ export default function ConnectionsPage() {
           connections.length > 0 ? (
             <Link
               href="/query"
-              className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+              className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/20 bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-500/20 transition hover:bg-indigo-400"
             >
               Open query workspace <ArrowRight className="h-4 w-4" />
             </Link>
@@ -183,41 +183,44 @@ export default function ConnectionsPage() {
             'Generate SQL, review it, then explicitly approve read-only execution.',
           ],
         ].map(([number, title, copy]) => (
-          <div key={number} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-50 text-xs font-bold text-indigo-700">
+          <div
+            key={number}
+            className="rounded-2xl border border-white/10 bg-[#0c1018] p-5 shadow-lg shadow-black/20"
+          >
+            <span className="grid h-7 w-7 place-items-center rounded-lg border border-indigo-400/20 bg-indigo-500/15 text-xs font-bold text-indigo-300">
               {number}
             </span>
-            <h2 className="mt-4 font-bold text-slate-950">{title}</h2>
-            <p className="mt-1 text-sm leading-6 text-slate-600">{copy}</p>
+            <h2 className="mt-4 font-bold text-white">{title}</h2>
+            <p className="mt-1 text-sm leading-6 text-slate-400">{copy}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-8 grid items-start gap-8 xl:grid-cols-[minmax(0,1.15fr)_minmax(360px,0.85fr)]">
-        <section className="rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-5 py-5 sm:px-6">
+        <section className="rounded-2xl border border-white/10 bg-[#0c1018] shadow-xl shadow-black/25">
+          <div className="border-b border-white/10 px-5 py-5 sm:px-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-bold text-slate-950">New connection</h2>
-                <p className="mt-1 text-sm text-slate-500">
+                <h2 className="text-lg font-bold text-white">New connection</h2>
+                <p className="mt-1 text-sm text-slate-400">
                   PostgreSQL is supported in this release.
                 </p>
               </div>
-              <div className="flex w-fit rounded-xl bg-slate-100 p-1 text-sm font-semibold">
+              <div className="flex w-fit rounded-xl border border-white/[0.08] bg-white/[0.03] p-1 text-sm font-semibold">
                 <button
                   type="button"
                   onClick={() => {
                     setMode('fields');
                     setShowUrl(false);
                   }}
-                  className={`rounded-lg px-3 py-2 transition ${mode === 'fields' ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500'}`}
+                  className={`rounded-lg px-3 py-2 transition ${mode === 'fields' ? 'bg-white/10 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   Form fields
                 </button>
                 <button
                   type="button"
                   onClick={() => setMode('url')}
-                  className={`rounded-lg px-3 py-2 transition ${mode === 'url' ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500'}`}
+                  className={`rounded-lg px-3 py-2 transition ${mode === 'url' ? 'bg-white/10 text-white shadow-sm' : 'text-slate-400 hover:text-slate-200'}`}
                 >
                   Connection URL
                 </button>
@@ -254,7 +257,7 @@ export default function ConnectionsPage() {
                     type="button"
                     onClick={() => setShowUrl((current) => !current)}
                     aria-label={showUrl ? 'Hide connection URL' : 'Show connection URL'}
-                    className="absolute right-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                    className="absolute right-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-white/10 hover:text-slate-200"
                   >
                     {showUrl ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
@@ -316,7 +319,7 @@ export default function ConnectionsPage() {
 
             <button
               disabled={saving}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-500 px-4 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-400 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -329,9 +332,9 @@ export default function ConnectionsPage() {
         </section>
 
         <aside className="space-y-5">
-          <div className="rounded-2xl bg-slate-950 p-6 text-white shadow-sm">
+          <div className="rounded-2xl border border-indigo-500/20 bg-gradient-to-b from-indigo-950/35 to-[#0c1018] p-6 text-slate-100 shadow-xl shadow-black/25">
             <ShieldCheck className="h-6 w-6 text-emerald-400" />
-            <h2 className="mt-4 text-lg font-bold">Built around least privilege</h2>
+            <h2 className="mt-4 text-lg font-bold text-white">Built around least privilege</h2>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-slate-300">
               <li>Use a dedicated PostgreSQL user with SELECT access only.</li>
               <li>Public deployments reject local, private, and link-local hosts by default.</li>
@@ -345,7 +348,7 @@ export default function ConnectionsPage() {
               href="https://github.com/SUSH9391/LangtoQuery/blob/main/docs/local-development.md"
               target="_blank"
               rel="noreferrer"
-              className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white underline decoration-slate-600 underline-offset-4 hover:decoration-white"
+              className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-indigo-300 underline decoration-indigo-400/40 underline-offset-4 hover:text-white hover:decoration-white"
             >
               Local setup and security guide <ArrowRight className="h-4 w-4" />
             </a>
@@ -360,15 +363,15 @@ export default function ConnectionsPage() {
       <section className="mt-12">
         <div className="flex items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-slate-500">
               Your workspace
             </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-slate-950">
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-white">
               Saved connections
             </h2>
           </div>
           {!loading && connections.length > 0 && (
-            <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-bold text-slate-600">
+            <span className="rounded-full border border-white/10 bg-white/[0.06] px-3 py-1 text-xs font-bold text-slate-300">
               {connections.length} {connections.length === 1 ? 'connection' : 'connections'}
             </span>
           )}
@@ -376,14 +379,14 @@ export default function ConnectionsPage() {
 
         <div className="mt-5 space-y-4">
           {loading ? (
-            <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
+            <div className="flex items-center justify-center rounded-2xl border border-white/10 bg-[#0c1018] py-14 text-sm text-slate-400">
               <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Loading connections…
             </div>
           ) : connections.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center">
-              <Database className="mx-auto h-7 w-7 text-slate-400" />
-              <h3 className="mt-4 font-bold text-slate-900">No database connected</h3>
-              <p className="mt-1 text-sm text-slate-500">
+            <div className="rounded-2xl border border-dashed border-white/15 bg-[#0c1018]/70 px-6 py-14 text-center">
+              <Database className="mx-auto h-7 w-7 text-slate-500" />
+              <h3 className="mt-4 font-bold text-white">No database connected</h3>
+              <p className="mt-1 text-sm text-slate-400">
                 Use the form above to create your first encrypted connection.
               </p>
             </div>
@@ -394,24 +397,24 @@ export default function ConnectionsPage() {
               return (
                 <article
                   key={connection.id}
-                  className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+                  className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1018] shadow-xl shadow-black/25"
                 >
                   <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
                     <div className="flex min-w-0 gap-4">
-                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-700">
+                      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-indigo-400/20 bg-indigo-500/15 text-indigo-300">
                         <Database className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-bold text-slate-950">{connection.name}</h3>
-                          <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold capitalize text-emerald-700">
+                          <h3 className="font-bold text-white">{connection.name}</h3>
+                          <span className="rounded-full border border-emerald-500/20 bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold capitalize text-emerald-300">
                             {connection.status}
                           </span>
                         </div>
-                        <p className="mt-1 truncate text-sm text-slate-600">
+                        <p className="mt-1 truncate text-sm text-slate-400">
                           {connection.username}@{connection.host}/{connection.database}
                         </p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="mt-1 text-xs text-slate-500">
                           PostgreSQL · SSL {connection.ssl_mode}
                         </p>
                       </div>
@@ -447,7 +450,7 @@ export default function ConnectionsPage() {
                         onClick={() => void deleteConnection(connection)}
                         disabled={busy}
                         aria-label={`Delete ${connection.name}`}
-                        className="grid h-10 w-10 place-items-center rounded-xl border border-slate-200 text-slate-400 transition hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+                        className="grid h-10 w-10 place-items-center rounded-xl border border-white/10 bg-white/[0.03] text-slate-400 transition hover:border-red-500/30 hover:bg-red-500/10 hover:text-red-300 disabled:opacity-50"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -483,8 +486,8 @@ function Field({
 }) {
   return (
     <label className="block">
-      <span className="text-sm font-bold text-slate-800">{label}</span>
-      {hint && <span className="mt-0.5 block text-xs leading-5 text-slate-500">{hint}</span>}
+      <span className="text-sm font-bold text-slate-200">{label}</span>
+      {hint && <span className="mt-0.5 block text-xs leading-5 text-slate-400">{hint}</span>}
       <span className="mt-2 block">{children}</span>
     </label>
   );
@@ -506,11 +509,11 @@ function SchemaCatalog({
     0
   );
   return (
-    <div className="border-t border-slate-200 bg-slate-50 p-5 sm:p-6">
+    <div className="border-t border-white/10 bg-[#07090f] p-5 sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h4 className="font-bold text-slate-950">Schema catalog</h4>
-          <p className="mt-1 text-xs text-slate-500">
+          <h4 className="font-bold text-white">Schema catalog</h4>
+          <p className="mt-1 text-xs text-slate-400">
             {catalog.metadata.schemas.length} schemas · {objectCount} tables and views · updated{' '}
             {new Date(catalog.updated_at).toLocaleString()}
           </p>
@@ -528,34 +531,34 @@ function SchemaCatalog({
       <div className="mt-5 space-y-5">
         {catalog.metadata.schemas.map((schema) => (
           <div key={schema.name}>
-            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-400">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-slate-500">
               {schema.name}
             </p>
             <div className="grid gap-3 lg:grid-cols-2">
               {schema.objects.map((object) => (
                 <div
                   key={`${schema.name}.${object.name}`}
-                  className="rounded-xl border border-slate-200 bg-white p-4"
+                  className="rounded-xl border border-white/10 bg-[#0c1018] p-4"
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <code className="font-bold text-slate-900">{object.name}</code>
-                    <span className="rounded-md bg-slate-100 px-2 py-1 text-[10px] font-bold uppercase text-slate-500">
+                    <code className="font-bold text-slate-100">{object.name}</code>
+                    <span className="rounded-md bg-white/[0.06] px-2 py-1 text-[10px] font-bold uppercase text-slate-400">
                       {object.type}
                     </span>
                   </div>
-                  <div className="mt-3 divide-y divide-slate-100">
+                  <div className="mt-3 divide-y divide-white/[0.06]">
                     {object.columns.map((column) => (
                       <div
                         key={column.name}
                         className="flex items-center justify-between gap-4 py-2 text-xs"
                       >
-                        <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-700">
+                        <span className="flex min-w-0 items-center gap-1.5 font-semibold text-slate-300">
                           {object.primary_key.includes(column.name) && (
-                            <KeyRound className="h-3 w-3 shrink-0 text-amber-500" />
+                            <KeyRound className="h-3 w-3 shrink-0 text-amber-400" />
                           )}
                           <span className="truncate">{column.name}</span>
                         </span>
-                        <code className="shrink-0 text-slate-400">
+                        <code className="shrink-0 text-slate-500">
                           {column.type}
                           {column.nullable ? ' · nullable' : ''}
                         </code>
@@ -563,7 +566,7 @@ function SchemaCatalog({
                     ))}
                   </div>
                   {object.foreign_keys.length > 0 && (
-                    <div className="mt-3 border-t border-slate-100 pt-3 text-xs leading-5 text-slate-500">
+                    <div className="mt-3 border-t border-white/[0.06] pt-3 text-xs leading-5 text-slate-400">
                       {object.foreign_keys.map((foreignKey, index) => (
                         <p key={`${foreignKey.columns.join('-')}-${index}`}>
                           {foreignKey.columns.join(', ')} → {foreignKey.referred_schema}.

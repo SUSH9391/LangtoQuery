@@ -80,7 +80,7 @@ export default function QueryHistoryPage() {
         action={
           <Link
             href="/query"
-            className="inline-flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800"
+            className="inline-flex items-center gap-2 rounded-xl border border-indigo-400/20 bg-indigo-500 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/20 transition hover:bg-indigo-400"
           >
             Ask a question <ArrowRight className="h-4 w-4" />
           </Link>
@@ -95,7 +95,7 @@ export default function QueryHistoryPage() {
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="relative w-full max-w-lg">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" />
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -105,7 +105,7 @@ export default function QueryHistoryPage() {
           />
         </div>
         {!loading && items.length > 0 && (
-          <p className="text-xs font-semibold text-slate-500">
+          <p className="text-xs font-semibold text-slate-400">
             Showing {filtered.length} of {items.length} executions
           </p>
         )}
@@ -113,53 +113,53 @@ export default function QueryHistoryPage() {
 
       <div className="mt-5 space-y-4">
         {loading ? (
-          <div className="flex items-center justify-center rounded-2xl border border-slate-200 bg-white py-20 text-sm text-slate-500">
+          <div className="flex items-center justify-center rounded-2xl border border-white/10 bg-[#0c1018] py-20 text-sm text-slate-400">
             <LoaderCircle className="mr-2 h-4 w-4 animate-spin" /> Loading query history…
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-20 text-center">
-            <History className="mx-auto h-8 w-8 text-slate-400" />
-            <h2 className="mt-5 text-xl font-bold text-slate-950">No query executions yet</h2>
-            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-600">
+          <div className="rounded-2xl border border-dashed border-white/15 bg-[#0c1018]/70 px-6 py-20 text-center">
+            <History className="mx-auto h-8 w-8 text-slate-500" />
+            <h2 className="mt-5 text-xl font-bold text-white">No query executions yet</h2>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-400">
               Generate SQL in the Query workspace, review it, and click Run query. The approved
               execution will appear here.
             </p>
             <Link
               href="/query"
-              className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-indigo-700 hover:text-indigo-900"
+              className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-indigo-400 hover:text-indigo-300"
             >
               Open the Query workspace <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-sm text-slate-500">
+          <div className="rounded-2xl border border-white/10 bg-[#0c1018] px-6 py-14 text-center text-sm text-slate-400">
             No history entries match “{search}”.
           </div>
         ) : (
           filtered.map((item) => (
             <article
               key={item.id}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-2xl border border-white/10 bg-[#0c1018] shadow-xl shadow-black/25"
             >
               <div className="p-5 sm:p-6">
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-bold capitalize ${
+                        className={`rounded-full border px-2.5 py-1 text-[11px] font-bold capitalize ${
                           item.execution_status === 'success'
-                            ? 'bg-emerald-50 text-emerald-700'
-                            : 'bg-amber-50 text-amber-700'
+                            ? 'border-emerald-500/20 bg-emerald-500/15 text-emerald-300'
+                            : 'border-amber-500/20 bg-amber-500/15 text-amber-300'
                         }`}
                       >
                         {item.execution_status || 'recorded'}
                       </span>
-                      <span className="text-xs text-slate-400">Query #{item.id}</span>
+                      <span className="text-xs text-slate-500">Query #{item.id}</span>
                     </div>
-                    <h2 className="mt-3 text-lg font-bold leading-7 text-slate-950">
+                    <h2 className="mt-3 text-lg font-bold leading-7 text-white">
                       {item.question}
                     </h2>
-                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-500">
+                    <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-slate-400">
                       <span className="flex items-center gap-1.5">
                         <Database className="h-3.5 w-3.5" />
                         {item.connection_id
@@ -193,7 +193,7 @@ export default function QueryHistoryPage() {
                       className="button-secondary w-fit"
                     >
                       {copiedId === item.id ? (
-                        <Check className="h-4 w-4 text-emerald-600" />
+                        <Check className="h-4 w-4 text-emerald-400" />
                       ) : (
                         <Copy className="h-4 w-4" />
                       )}
@@ -202,8 +202,8 @@ export default function QueryHistoryPage() {
                   </div>
                 </div>
               </div>
-              <div className="border-t border-slate-200 bg-slate-950">
-                <div className="flex items-center gap-2 border-b border-white/10 px-5 py-3 text-xs font-bold text-slate-400">
+              <div className="border-t border-white/10 bg-[#05070b]">
+                <div className="flex items-center gap-2 border-b border-white/[0.08] px-5 py-3 text-xs font-bold text-slate-400">
                   <Code2 className="h-3.5 w-3.5" /> Generated SQL
                 </div>
                 <pre className="max-h-64 overflow-auto whitespace-pre-wrap p-5 text-xs leading-6 text-slate-100">
