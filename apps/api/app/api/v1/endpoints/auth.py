@@ -41,7 +41,7 @@ def register(request: RegisterRequest, db: Db):
     db.add(user)
     db.commit()
     db.refresh(user)
-    return issue_token_pair(user.id, user.email)
+    return issue_token_pair(user.id)
 
 
 @router.post("/login", response_model=TokenPairResponse, dependencies=[Depends(enforce_rate_limit)])
@@ -50,7 +50,7 @@ def login(request: LoginRequest, db: Db):
     user = db.scalar(select(User).where(User.email == email))
     if not user or not verify_password(request.password, user.password_hash):
         raise AuthenticationError("Invalid email or password")
-    return issue_token_pair(user.id, user.email)
+    return issue_token_pair(user.id)
 
 
 @router.post("/refresh", response_model=TokenPairResponse, dependencies=[Depends(enforce_rate_limit)])
@@ -59,7 +59,7 @@ def refresh(request: RefreshRequest, db: Db):
     user = db.scalar(select(User).where(User.id == payload["sub"]))
     if not user:
         raise AuthenticationError("User account no longer exists")
-    return issue_token_pair(user.id, user.email)
+    return issue_token_pair(user.id)
 
 
 @router.get("/me", response_model=UserProfileResponse)

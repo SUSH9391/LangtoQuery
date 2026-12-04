@@ -3,6 +3,12 @@
 
 LangtoQuery is an open-source AI data workspace that lets users connect a read-only database and query it safely using natural language.
 
+## Demo
+
+<video src="assets/demo_video.mp4" controls width="100%"></video>
+
+[Watch the demo video (MP4)](assets/demo_video.mp4)
+
 ## Current status
 
 LangtoQuery is an early production-minded release. Implemented today: encrypted saved PostgreSQL connections, public-host SSRF checks, SSL connections, catalog snapshots, structured SQL generation, explicit approval drafts, parser/table validation, read-only execution, verified examples, history, audit events, Docker Compose, and Render configuration. Signed anonymous workspace sessions provide ownership isolation for the public demo; account login and enterprise identity integration remain roadmap work.

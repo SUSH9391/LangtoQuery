@@ -27,14 +27,20 @@ def normalize_connection_input(request) -> dict:
     else:
         config = {"host": request.host, "port": request.port, "database": request.database,
                   "username": request.username, "password": request.password, "ssl_mode": request.ssl_mode}
-    if config["port"] != 5432:
-        raise ConnectionSecurityError("Only the standard PostgreSQL port 5432 is supported")
+    if config["port"] not in {5432, 6543}:
+        raise ConnectionSecurityError("Only PostgreSQL ports 5432 and 6543 are supported")
     if config["ssl_mode"] not in {"require", "verify-ca", "verify-full"}:
         raise ConnectionSecurityError("SSL mode must be require, verify-ca, or verify-full")
     return config
 
 
+_NAT64_PREFIX = ipaddress.IPv6Network("64:ff9b::/96")
+
+
 def _blocked(ip: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
+    if isinstance(ip, ipaddress.IPv6Address) and ip in _NAT64_PREFIX:
+        embedded_ipv4 = ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF)
+        return _blocked(embedded_ipv4)
     return ip.is_loopback or ip.is_private or ip.is_link_local or ip.is_unspecified or ip.is_reserved or ip.is_multicast
 
 

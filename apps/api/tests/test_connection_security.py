@@ -52,3 +52,24 @@ def test_encryption_round_trip_and_wrong_key_failure(monkeypatch):
     monkeypatch.setattr(settings, "CONNECTION_ENCRYPTION_KEY", second); _fernet.cache_clear()
     with pytest.raises(DependencyError): decrypt_config(encrypted)
     _fernet.cache_clear()
+
+
+def test_transaction_pooler_port_6543_accepted():
+    request = ConnectionCreate(
+        name="Pooler",
+        connection_string="postgresql://reader:secret@aws-1-ap-south-1.pooler.supabase.com:6543/postgres",
+    )
+    config = normalize_connection_input(request)
+    assert config["port"] == 6543
+
+
+def test_nat64_public_ipv4_accepted_and_private_rejected(monkeypatch):
+    monkeypatch.setattr(settings, "ALLOW_PRIVATE_DATABASE_HOSTS", False)
+    public_nat64 = [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("64:ff9b::36d:abf4", 5432, 0, 0))]
+    with patch("app.connections.security.socket.getaddrinfo", return_value=public_nat64):
+        assert validate_public_host("aws-1-ap-south-1.pooler.supabase.com") == ["64:ff9b::36d:abf4"]
+
+    private_nat64 = [(socket.AF_INET6, socket.SOCK_STREAM, 6, "", ("64:ff9b::7f00:1", 5432, 0, 0))]
+    with patch("app.connections.security.socket.getaddrinfo", return_value=private_nat64):
+        with pytest.raises(ConnectionSecurityError):
+            validate_public_host("internal.example.com")

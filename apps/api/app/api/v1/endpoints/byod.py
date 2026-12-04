@@ -1,3 +1,4 @@
+import logging
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, status
@@ -24,6 +25,7 @@ from app.execution.service import execute_draft
 from app.schemas.query_schema import VerifiedExampleRequest
 from app.services.golden_record_service import save_golden_record
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 UserId = Annotated[str, Depends(get_current_user_id)]
 Db = Annotated[Session, Depends(get_db)]
@@ -51,7 +53,18 @@ def create_connection(request: ConnectionCreate, user_id: UserId, db: Db):
         db.rollback(); raise
     except Exception as exc:
         db.rollback()
-        raise DependencyError("The database connection could not be established") from exc
+        detail = str(exc).splitlines()[0][:200]
+        logger.warning(f"Database connection failed ({type(exc).__name__}): {detail}")
+        lowered = detail.lower()
+        if "password authentication failed" in lowered:
+            message = "Database authentication failed: check your username and password"
+        elif "network is unreachable" in lowered:
+            message = "Database host is unreachable over IPv6 from this network; use an IPv4-compatible host or pooler"
+        elif "timeout" in lowered or "timed out" in lowered:
+            message = "Database connection timed out"
+        else:
+            message = "The database connection could not be established"
+        raise DependencyError(message) from exc
 
 
 @router.get("/connections", response_model=list[ConnectionResponse])

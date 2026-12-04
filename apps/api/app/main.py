@@ -18,8 +18,6 @@ from app.db.session import engine
 configure_logging()
 logger = logging.getLogger(__name__)
 app = FastAPI(title="LangtoQuery", version="0.1.0")
-app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ALLOW_ORIGINS,
-                   allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(query_router, prefix="/api/v1", tags=["analytics"])
 app.include_router(byod_router, prefix="/api/v1", tags=["connections"])
@@ -38,6 +36,16 @@ async def request_context(request: Request, call_next):
         logger.info("Request completed", extra={"route": request.url.path,
                     "duration_ms": round((time.perf_counter() - started) * 1000)})
         request_id_context.reset(token)
+
+
+# Register CORSMiddleware last so it wraps all responses, including error handlers.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.CORS_ALLOW_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(QueryMindError)
