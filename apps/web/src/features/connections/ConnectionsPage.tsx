@@ -206,7 +206,10 @@ export default function ConnectionsPage() {
               <div className="flex w-fit rounded-xl bg-slate-100 p-1 text-sm font-semibold">
                 <button
                   type="button"
-                  onClick={() => setMode('fields')}
+                  onClick={() => {
+                    setMode('fields');
+                    setShowUrl(false);
+                  }}
                   className={`rounded-lg px-3 py-2 transition ${mode === 'fields' ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500'}`}
                 >
                   Form fields

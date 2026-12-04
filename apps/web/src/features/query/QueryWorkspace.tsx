@@ -27,6 +27,11 @@ function errorMessage(error: unknown, fallback: string) {
   return error instanceof ApiError ? error.message : fallback;
 }
 
+function parseUtcTimestamp(value: string): number {
+  const hasOffset = /(?:Z|[+-]\d{2}:?\d{2})$/i.test(value);
+  return new Date(hasOffset ? value : `${value}Z`).getTime();
+}
+
 export default function QueryWorkspace() {
   const searchParams = useSearchParams();
   const initialConnectionId = searchParams.get('connectionId') || '';
@@ -72,7 +77,7 @@ export default function QueryWorkspace() {
       setDraftExpired(false);
       return;
     }
-    const remainingMs = new Date(draft.expires_at).getTime() - Date.now();
+    const remainingMs = parseUtcTimestamp(draft.expires_at) - Date.now();
     if (remainingMs <= 0) {
       setDraftExpired(true);
       return;
@@ -329,8 +334,8 @@ export default function QueryWorkspace() {
                     >
                       <Clock3 className="h-4 w-4 shrink-0" />
                       {draftExpired
-                        ? `Draft expired at ${new Date(draft.expires_at).toLocaleTimeString()}. Click Generate SQL to create a fresh draft.`
-                        : `Draft expires at ${new Date(draft.expires_at).toLocaleTimeString()}. SQL is revalidated immediately before execution.`}
+                        ? `Draft expired at ${new Date(parseUtcTimestamp(draft.expires_at)).toLocaleTimeString()}. Click Generate SQL to create a fresh draft.`
+                        : `Draft expires at ${new Date(parseUtcTimestamp(draft.expires_at)).toLocaleTimeString()}. SQL is revalidated immediately before execution.`}
                     </p>
                     <button
                       type="button"

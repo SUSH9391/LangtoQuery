@@ -25,12 +25,10 @@ def _b64u_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + "=" * (-len(data) % 4))
 
 
-def _key() -> bytes:
-    secret = settings.JWT_SECRET_KEY or settings.CONNECTION_ENCRYPTION_KEY
+def _session_key() -> bytes:
+    secret = settings.CONNECTION_ENCRYPTION_KEY
     if not secret:
         raise DependencyError("CONNECTION_ENCRYPTION_KEY is required for saved connection sessions")
-    if settings.JWT_SECRET_KEY:
-        return hmac.new(secret.encode(), b"querymindai/jwt/v1", hashlib.sha256).digest()
     try:
         key_material = base64.b64decode(secret.encode(), altchars=b"-_", validate=True)
     except (binascii.Error, ValueError) as exc:
@@ -38,6 +36,12 @@ def _key() -> bytes:
     if len(key_material) != 32:
         raise DependencyError("CONNECTION_ENCRYPTION_KEY is invalid")
     return hmac.new(key_material, b"querymindai/workspace-session/v1", hashlib.sha256).digest()
+
+
+def _jwt_key() -> bytes:
+    if settings.JWT_SECRET_KEY:
+        return hmac.new(settings.JWT_SECRET_KEY.encode(), b"querymindai/jwt/v1", hashlib.sha256).digest()
+    return _session_key()
 
 
 def hash_password(password: str) -> str:
@@ -57,27 +61,28 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def create_jwt(user_id: str, email: str, token_type: str, ttl_seconds: int) -> tuple[str, int]:
+def create_jwt(user_id: str, token_type: str, ttl_seconds: int) -> tuple[str, int]:
     now = int(time.time())
     exp = now + ttl_seconds
     header = _b64u_encode(json.dumps({"alg": "HS256", "typ": "JWT"}, separators=(",", ":")).encode())
     payload = _b64u_encode(json.dumps({
         "sub": user_id,
-        "email": email,
         "type": token_type,
         "iat": now,
         "exp": exp,
         "jti": uuid.uuid4().hex,
     }, separators=(",", ":")).encode())
     signing_input = f"{header}.{payload}".encode()
-    signature = _b64u_encode(hmac.new(_key(), signing_input, hashlib.sha256).digest())
+    signature = _b64u_encode(hmac.new(_jwt_key(), signing_input, hashlib.sha256).digest())
     return f"{header}.{payload}.{signature}", exp
 
 
 def decode_jwt(token: str, expected_type: str) -> dict:
     try:
         header_b64, payload_b64, sig_b64 = token.split(".", 2)
-        expected_sig = _b64u_encode(hmac.new(_key(), f"{header_b64}.{payload_b64}".encode(), hashlib.sha256).digest())
+        if not header_b64.isascii() or not payload_b64.isascii() or not sig_b64.isascii():
+            raise ValueError
+        expected_sig = _b64u_encode(hmac.new(_jwt_key(), f"{header_b64}.{payload_b64}".encode(), hashlib.sha256).digest())
         if not hmac.compare_digest(sig_b64, expected_sig):
             raise ValueError
         payload = json.loads(_b64u_decode(payload_b64))
@@ -86,13 +91,13 @@ def decode_jwt(token: str, expected_type: str) -> dict:
         if not str(payload.get("sub", "")).startswith("usr_"):
             raise ValueError
         return payload
-    except (ValueError, KeyError, json.JSONDecodeError, binascii.Error) as exc:
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError, binascii.Error) as exc:
         raise AuthenticationError("The token is invalid or expired") from exc
 
 
-def issue_token_pair(user_id: str, email: str) -> dict:
-    access_token, expires_at = create_jwt(user_id, email, "access", settings.ACCESS_TOKEN_TTL_SECONDS)
-    refresh_token, refresh_expires_at = create_jwt(user_id, email, "refresh", settings.REFRESH_TOKEN_TTL_SECONDS)
+def issue_token_pair(user_id: str) -> dict:
+    access_token, expires_at = create_jwt(user_id, "access", settings.ACCESS_TOKEN_TTL_SECONDS)
+    refresh_token, refresh_expires_at = create_jwt(user_id, "refresh", settings.REFRESH_TOKEN_TTL_SECONDS)
     return {
         "access_token": access_token,
         "refresh_token": refresh_token,
@@ -106,7 +111,7 @@ def issue_session() -> tuple[str, str, int]:
     user_id = f"usr_{uuid.uuid4().hex}"
     expires_at = int(time.time()) + settings.AUTH_SESSION_TTL_SECONDS
     body = _b64u_encode(json.dumps({"sub": user_id, "exp": expires_at}, separators=(",", ":")).encode())
-    signature = _b64u_encode(hmac.new(_key(), body.encode(), hashlib.sha256).digest())
+    signature = _b64u_encode(hmac.new(_session_key(), body.encode(), hashlib.sha256).digest())
     return f"{body}.{signature}", user_id, expires_at
 
 
@@ -131,12 +136,14 @@ def get_current_user_id(
 
     try:
         body, supplied = raw_token.split(".", 1)
-        expected = _b64u_encode(hmac.new(_key(), body.encode(), hashlib.sha256).digest())
+        if not body.isascii() or not supplied.isascii():
+            raise ValueError
+        expected = _b64u_encode(hmac.new(_session_key(), body.encode(), hashlib.sha256).digest())
         if not hmac.compare_digest(supplied, expected):
             raise ValueError
         payload = json.loads(_b64u_decode(body))
         if int(payload["exp"]) <= int(time.time()) or not str(payload["sub"]).startswith("usr_"):
             raise ValueError
         return str(payload["sub"])
-    except (ValueError, KeyError, json.JSONDecodeError, binascii.Error) as exc:
+    except (ValueError, TypeError, KeyError, json.JSONDecodeError, binascii.Error) as exc:
         raise AuthenticationError("The workspace session is invalid or expired") from exc

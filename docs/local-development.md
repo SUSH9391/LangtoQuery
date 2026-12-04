@@ -18,8 +18,8 @@ The application PostgreSQL database is LangtoQuery's internal store. The Postgre
 Prerequisites: Git, Docker Engine or Docker Desktop, and Docker Compose v2.
 
 ```bash
-git clone https://github.com/gopalmani/QueryMindAI.git
-cd QueryMindAI
+git clone https://github.com/SUSH9391/LangtoQuery.git
+cd LangtoQuery
 cp .env.example .env
 ```
 
