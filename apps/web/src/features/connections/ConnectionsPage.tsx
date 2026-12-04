@@ -7,6 +7,8 @@ import {
   ChevronDown,
   ChevronUp,
   Database,
+  Eye,
+  EyeOff,
   KeyRound,
   LoaderCircle,
   Plus,
@@ -30,6 +32,7 @@ export default function ConnectionsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [mode, setMode] = useState<InputMode>('fields');
+  const [showUrl, setShowUrl] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [activeAction, setActiveAction] = useState('');
@@ -79,6 +82,7 @@ export default function ConnectionsPage() {
     try {
       const created = await api.createConnection(body);
       form.reset();
+      setShowUrl(false);
       setNotice(`${created.name} was tested, encrypted, and saved.`);
       await loadConnections();
     } catch (createError) {
@@ -202,7 +206,10 @@ export default function ConnectionsPage() {
               <div className="flex w-fit rounded-xl bg-slate-100 p-1 text-sm font-semibold">
                 <button
                   type="button"
-                  onClick={() => setMode('fields')}
+                  onClick={() => {
+                    setMode('fields');
+                    setShowUrl(false);
+                  }}
                   className={`rounded-lg px-3 py-2 transition ${mode === 'fields' ? 'bg-white text-slate-950 shadow-sm' : 'text-slate-500'}`}
                 >
                   Form fields
@@ -234,14 +241,24 @@ export default function ConnectionsPage() {
                 label="PostgreSQL connection URL"
                 hint="The password is encrypted before storage and never returned by the API"
               >
-                <input
-                  name="connection_string"
-                  required
-                  type="password"
-                  autoComplete="off"
-                  placeholder="postgresql://reader:password@db.example.com:5432/analytics"
-                  className="input font-mono text-xs"
-                />
+                <div className="relative">
+                  <input
+                    name="connection_string"
+                    required
+                    type={showUrl ? 'text' : 'password'}
+                    autoComplete="off"
+                    placeholder="postgresql://reader:password@db.example.com:5432/analytics"
+                    className="input pr-11 font-mono text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowUrl((current) => !current)}
+                    aria-label={showUrl ? 'Hide connection URL' : 'Show connection URL'}
+                    className="absolute right-2.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+                  >
+                    {showUrl ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
               </Field>
             ) : (
               <div className="grid gap-5 sm:grid-cols-2">
@@ -325,7 +342,7 @@ export default function ConnectionsPage() {
               <li>Every generated statement is parsed and revalidated before execution.</li>
             </ul>
             <a
-              href="https://github.com/gopalmani/QueryMindAI/blob/main/docs/local-development.md"
+              href="https://github.com/SUSH9391/LangtoQuery/blob/main/docs/local-development.md"
               target="_blank"
               rel="noreferrer"
               className="mt-5 inline-flex items-center gap-2 text-sm font-bold text-white underline decoration-slate-600 underline-offset-4 hover:decoration-white"
@@ -440,7 +457,8 @@ export default function ConnectionsPage() {
                   {expanded && catalog && catalog.connection_id === connection.id && (
                     <SchemaCatalog
                       catalog={catalog}
-                      refreshing={busy}
+                      refreshing={activeAction === `schema:${connection.id}`}
+                      disabled={busy}
                       onRefresh={() => void showSchema(connection, true)}
                     />
                   )}
@@ -475,10 +493,12 @@ function Field({
 function SchemaCatalog({
   catalog,
   refreshing,
+  disabled,
   onRefresh,
 }: {
   catalog: CatalogResponse;
   refreshing: boolean;
+  disabled: boolean;
   onRefresh: () => void;
 }) {
   const objectCount = catalog.metadata.schemas.reduce(
@@ -498,7 +518,7 @@ function SchemaCatalog({
         <button
           type="button"
           onClick={onRefresh}
-          disabled={refreshing}
+          disabled={disabled}
           className="button-secondary w-fit"
         >
           <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh schema

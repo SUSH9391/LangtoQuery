@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     ENABLE_EXTERNAL_CONNECTIONS: bool = False
     ALLOW_PRIVATE_DATABASE_HOSTS: bool = False
     CONNECTION_ENCRYPTION_KEY: str | None = None
+    JWT_SECRET_KEY: str | None = None
     AUTH_SESSION_TTL_SECONDS: int = Field(2592000, ge=300, le=31536000)
+    ACCESS_TOKEN_TTL_SECONDS: int = Field(900, ge=60, le=86400)
+    REFRESH_TOKEN_TTL_SECONDS: int = Field(604800, ge=300, le=31536000)
     DATABASE_CONNECTION_TIMEOUT_SECONDS: int = Field(5, ge=1, le=30)
     DATABASE_STATEMENT_TIMEOUT_MS: int = Field(10000, ge=100, le=300000)
     DATABASE_MAX_RESULT_ROWS: int = Field(500, ge=1, le=10000)

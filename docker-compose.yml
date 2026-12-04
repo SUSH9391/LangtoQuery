@@ -1,5 +1,8 @@
+name: langtoquery
+
 services:
   postgres:
+    container_name: langtoquery-postgres
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: querymind
@@ -15,6 +18,7 @@ services:
       timeout: 3s
       retries: 20
   api:
+    container_name: langtoquery-api
     build: ./apps/api
     environment:
       DATABASE_URL: postgresql+psycopg2://querymind:querymind-local-only@postgres:5432/querymind
@@ -49,6 +53,7 @@ services:
       timeout: 3s
       retries: 10
   web:
+    container_name: langtoquery-web
     build:
       context: ./apps/web
       args: { NEXT_PUBLIC_API_URL: "http://localhost:8000/api/v1" }
@@ -61,6 +66,7 @@ services:
       timeout: 3s
       retries: 10
   ollama:
+    container_name: langtoquery-ollama
     image: ollama/ollama:latest
     profiles: ["ollama"]
     volumes: ["ollama_data:/root/.ollama"]

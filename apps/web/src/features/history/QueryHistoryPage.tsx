@@ -177,18 +177,29 @@ export default function QueryHistoryPage() {
                       </time>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => void copySql(item)}
-                    className="button-secondary w-fit"
-                  >
-                    {copiedId === item.id ? (
-                      <Check className="h-4 w-4 text-emerald-600" />
-                    ) : (
-                      <Copy className="h-4 w-4" />
-                    )}
-                    {copiedId === item.id ? 'Copied' : 'Copy SQL'}
-                  </button>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/query?${new URLSearchParams({
+                        ...(item.connection_id ? { connectionId: item.connection_id } : {}),
+                        question: item.question,
+                      }).toString()}`}
+                      className="button-secondary w-fit"
+                    >
+                      Open in Query <ArrowRight className="h-4 w-4" />
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void copySql(item)}
+                      className="button-secondary w-fit"
+                    >
+                      {copiedId === item.id ? (
+                        <Check className="h-4 w-4 text-emerald-600" />
+                      ) : (
+                        <Copy className="h-4 w-4" />
+                      )}
+                      {copiedId === item.id ? 'Copied' : 'Copy SQL'}
+                    </button>
+                  </div>
                 </div>
               </div>
               <div className="border-t border-slate-200 bg-slate-950">
