@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, status
 from sqlalchemy import inspect, text
 from sqlalchemy.orm import Session
 
+from app.auth.dependencies import get_current_user_id
 from app.core.config import settings
 from app.core.exceptions import FeatureDisabledError
 from app.db.session import get_db
@@ -32,21 +33,24 @@ def schema(db: Session = Depends(get_db)):
 
 
 @router.get("/query-history")
-def query_history(limit: int = 20, db: Session = Depends(get_db)):
+def query_history(limit: int = 20, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
     rows = db.execute(text("""
         SELECT id, question, generated_sql AS sql, row_count, duration_ms, status, created_at
-        FROM query_history ORDER BY created_at DESC LIMIT :limit
-    """), {"limit": min(max(limit, 1), 100)}).mappings().all()
+        FROM query_history
+        WHERE user_id = :user_id
+        ORDER BY created_at DESC LIMIT :limit
+    """), {"user_id": user_id, "limit": min(max(limit, 1), 100)}).mappings().all()
     return {"items": [dict(row) for row in rows], "source": "real_api_data"}
 
 
 @router.post("/verified-examples", response_model=VerifiedExampleResponse, status_code=status.HTTP_201_CREATED)
-async def add_verified_example(request: VerifiedExampleRequest, db: Session = Depends(get_db)):
+async def add_verified_example(request: VerifiedExampleRequest, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    del user_id
     row = await save_golden_record(request, db)
     return {"id": row.id, "created_at": row.created_at, "status": "saved",
             "message": "Verified example saved for semantic retrieval."}
 
 
 @router.post("/golden-record", response_model=VerifiedExampleResponse, status_code=status.HTTP_201_CREATED, deprecated=True)
-async def legacy_golden_record(request: VerifiedExampleRequest, db: Session = Depends(get_db)):
-    return await add_verified_example(request, db)
+async def legacy_golden_record(request: VerifiedExampleRequest, user_id: str = Depends(get_current_user_id), db: Session = Depends(get_db)):
+    return await add_verified_example(request, user_id, db)

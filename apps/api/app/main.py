@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
+from app.api.v1.endpoints.auth import router as auth_router
 from app.api.v1.endpoints.query import router as query_router
 from app.api.v1.endpoints.byod import router as byod_router
 from app.core.config import settings
@@ -16,9 +17,10 @@ from app.db.session import engine
 
 configure_logging()
 logger = logging.getLogger(__name__)
-app = FastAPI(title="LangtoQuery API", version="0.1.0")
+app = FastAPI(title="LangtoQuery", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=settings.CORS_ALLOW_ORIGINS,
                    allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.include_router(auth_router, prefix="/api/v1")
 app.include_router(query_router, prefix="/api/v1", tags=["analytics"])
 app.include_router(byod_router, prefix="/api/v1", tags=["connections"])
 
@@ -54,7 +56,7 @@ async def unexpected_error(_: Request, exc: Exception):
 
 @app.get("/health")
 def health():
-    return {"status": "ok", "service": "querymind-api"}
+    return {"status": "ok", "service": "langtoquery-api"}
 
 
 @app.get("/ready")
