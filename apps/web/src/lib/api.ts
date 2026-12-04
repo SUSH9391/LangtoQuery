@@ -25,6 +25,7 @@ export class ApiError extends Error {
 }
 
 let sessionGeneration = 0;
+let pendingRefresh: Promise<string> | null = null;
 
 function safeGetItem(key: string): string | null {
   try {
@@ -47,7 +48,10 @@ export function hasStoredToken(): boolean {
 }
 
 export function storeTokens(pair: TokenPair, bumpGeneration = true): void {
-  if (bumpGeneration) sessionGeneration += 1;
+  if (bumpGeneration) {
+    sessionGeneration += 1;
+    pendingRefresh = null;
+  }
   try {
     window.localStorage.setItem(TOKEN_KEY, pair.access_token);
     window.localStorage.setItem(REFRESH_TOKEN_KEY, pair.refresh_token);
@@ -63,8 +67,6 @@ export function clearTokens(): void {
   safeRemoveItem(REFRESH_TOKEN_KEY);
 }
 
-let pendingRefresh: Promise<string> | null = null;
-
 async function refreshAccessToken(): Promise<string> {
   const refreshToken = safeGetItem(REFRESH_TOKEN_KEY);
   if (!refreshToken) {
@@ -73,7 +75,7 @@ async function refreshAccessToken(): Promise<string> {
   }
   if (!pendingRefresh) {
     const generation = sessionGeneration;
-    pendingRefresh = (async () => {
+    const refreshPromise = (async () => {
       const controller = new AbortController();
       const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
       try {
@@ -110,8 +112,11 @@ async function refreshAccessToken(): Promise<string> {
         window.clearTimeout(timeout);
       }
     })().finally(() => {
-      pendingRefresh = null;
+      if (pendingRefresh === refreshPromise) {
+        pendingRefresh = null;
+      }
     });
+    pendingRefresh = refreshPromise;
   }
   return pendingRefresh;
 }
