@@ -15,7 +15,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import InlineAlert from '@/app/components/InlineAlert';
-import { api, ApiError, hasStoredToken } from '@/lib/api';
+import { api, ApiError, getSessionRevision, hasStoredToken } from '@/lib/api';
 
 const navigation = [
   { label: 'Connections', href: '/connections', icon: PlugZap },
@@ -49,6 +49,7 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
         router.replace(loginTarget);
         return;
       }
+      const startRevision = getSessionRevision();
       setCheckingAuth(true);
       setVerifyError('');
       try {
@@ -64,6 +65,10 @@ export default function AppLayout({ children, activeRoute }: AppLayoutProps) {
           !hasStoredToken() ||
           (error instanceof ApiError && (error.status === 401 || error.status === 403));
         if (invalidSession) {
+          if (getSessionRevision() !== startRevision && hasStoredToken()) {
+            setRetryCount((count) => count + 1);
+            return;
+          }
           api.logout();
           router.replace(loginTarget);
           return;

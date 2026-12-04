@@ -68,6 +68,10 @@ export function hasStoredToken(): boolean {
   return Boolean(safeGetItem(TOKEN_KEY));
 }
 
+export function getSessionRevision(): string | null {
+  return safeGetItem(SESSION_REVISION_KEY);
+}
+
 export function storeTokens(pair: TokenPair, bumpGeneration = true): void {
   const previousGeneration = sessionGeneration;
   const previousAccess = safeGetItem(TOKEN_KEY);
@@ -102,6 +106,10 @@ export function clearTokens(): void {
   safeRemoveItem(SESSION_REVISION_KEY);
 }
 
+function isSameSession(generation: number, startRevision: string | null): boolean {
+  return generation === sessionGeneration && safeGetItem(SESSION_REVISION_KEY) === startRevision;
+}
+
 async function refreshAccessToken(): Promise<string> {
   const refreshToken = safeGetItem(REFRESH_TOKEN_KEY);
   if (!refreshToken) {
@@ -121,12 +129,14 @@ async function refreshAccessToken(): Promise<string> {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ refresh_token: refreshToken }),
         });
-        const sameSession =
-          generation === sessionGeneration && safeGetItem(SESSION_REVISION_KEY) === startRevision;
         if (!response.ok) {
           const invalidSession =
             response.status === 400 || response.status === 401 || response.status === 403;
-          if (invalidSession && sameSession) {
+          if (
+            invalidSession &&
+            isSameSession(generation, startRevision) &&
+            safeGetItem(REFRESH_TOKEN_KEY) === refreshToken
+          ) {
             clearTokens();
           }
           throw new ApiError(
@@ -137,7 +147,7 @@ async function refreshAccessToken(): Promise<string> {
           );
         }
         const pair = (await response.json()) as TokenPair;
-        if (!sameSession) {
+        if (!isSameSession(generation, startRevision)) {
           throw new ApiError('Your session changed; please sign in again.', 401);
         }
         storeTokens(pair, false);
@@ -166,6 +176,7 @@ async function request<T>(
   retried = false
 ): Promise<T> {
   const requestGeneration = sessionGeneration;
+  const requestRevision = safeGetItem(SESSION_REVISION_KEY);
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
@@ -193,12 +204,12 @@ async function request<T>(
 
     if (response.status === 401 && authenticated && !retried) {
       window.clearTimeout(timeout);
-      if (requestGeneration !== sessionGeneration) {
+      if (!isSameSession(requestGeneration, requestRevision)) {
         throw new ApiError('Your session changed; please sign in again.', 401);
       }
       if (safeGetItem(REFRESH_TOKEN_KEY)) {
         await refreshAccessToken();
-        if (requestGeneration !== sessionGeneration) {
+        if (!isSameSession(requestGeneration, requestRevision)) {
           throw new ApiError('Your session changed; please sign in again.', 401);
         }
         return request<T>(path, init, authenticated, true);
