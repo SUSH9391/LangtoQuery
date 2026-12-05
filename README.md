@@ -166,6 +166,6 @@ The API validates question size, limits generated SQL length, rejects comments/m
 
 ## Limitations and roadmap
 
-Current limitations include PostgreSQL-only execution, publicly reachable hosts only, provider-dependent SQL quality, application-level encryption rather than a managed vault, anonymous browser-bound sessions rather than account authentication, no rate limiter, and no guaranteed detection of inherited write privileges.
+Current limitations include PostgreSQL-only execution, publicly reachable hosts only (unless `ALLOW_PRIVATE_DATABASE_HOSTS=true` is enabled for local development), provider-dependent SQL quality, application-level encryption rather than a managed vault, email/password accounts without enterprise OIDC/SSO, an in-memory per-process rate limiter rather than a distributed store, and no guaranteed detection of inherited write privileges.
 
-Roadmap: OIDC accounts and organizations, MySQL, richer history review, execution-backed evaluations, observability exports, and a customer-side connector for private databases: `Customer Database → LangtoQuery Connector inside customer network → outbound TLS → LangtoQuery Cloud`. The connector is documented only and is not implemented.
+Roadmap: OIDC/SSO accounts and organizations, MySQL, richer history review, execution-backed evaluations, observability exports, and a customer-side connector for private databases: `Customer Database → LangtoQuery Connector inside customer network → outbound TLS → LangtoQuery Cloud`. The connector is documented only and is not implemented.
