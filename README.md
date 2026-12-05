@@ -9,17 +9,26 @@ https://github.com/user-attachments/assets/d2fe5011-b93d-47f4-a772-b717850ba462
 
 ## Current status
 
-LangtoQuery is an early production-minded release. Implemented today: encrypted saved PostgreSQL connections, public-host SSRF checks, SSL connections, catalog snapshots, structured SQL generation, explicit approval drafts, parser/table validation, read-only execution, verified examples, history, audit events, Docker Compose, and Render configuration. Signed anonymous workspace sessions provide ownership isolation for the public demo; account login and enterprise identity integration remain roadmap work.
+- Built an AI-native natural-language-to-SQL platform that eliminates manual SQL writing by converting user questions into executable PostgreSQL queries, enabling natural-language database access instead of writing SQL manually.
+- Designed a secure SQL generation and execution pipeline using LLMs, schema-aware prompting, `sqlglot` validation, encrypted database credentials, and read-only transactions, ensuring controlled query execution with explicit user approval.
+- Delivered a full-stack application with FastAPI, JWT authentication, PostgreSQL connectivity, query history, audit logging, and CSV exports, supporting Groq, OpenAI-compatible APIs, and locally hosted Ollama models.
 
 ## Product workflow
 
-The web app contains only three API-backed workspaces:
+The web app starts with a public **Landing** page (`/`) and **Login / Register** (`/login`, `/register`) flow backed by JWT Bearer tokens, leading into three protected API-backed workspaces:
 
-1. **Connections** — test and save an encrypted, read-only PostgreSQL connection; inspect and refresh its live schema catalog.
-2. **Query** — ask a business question, generate structured SQL, and review the SQL, explanation, assumptions, and warnings before explicitly running it.
-3. **History** — review real approved executions and their metadata. Query result rows are not persisted.
+1. **Connections (`/connections`)** — test and save an encrypted, read-only PostgreSQL connection (URL or form fields); inspect and refresh its live schema catalog.
+2. **Query (`/query`)** — ask a business question, generate structured SQL, and review the SQL, explanation, assumptions, confidence, and expiration before explicitly running it, exporting CSV, or saving verified examples.
+3. **History (`/history`)** — review real approved executions and their metadata, copy SQL, or reopen a question in the Query workspace. Query result rows are not persisted.
 
 No dashboard metrics, schemas, connections, query results, or history records are fabricated in the UI.
+
+### API endpoints
+
+- **Auth (`/api/v1/auth/*`):** `POST /register`, `POST /login`, `POST /refresh`, `GET /me`, and `POST /api/v1/auth/session` (anonymous workspace session).
+- **Connections (`/api/v1/connections*`):** `POST /`, `GET /`, `GET /{id}`, `POST /{id}/test`, `POST /{id}/refresh-schema`, `GET /{id}/schema`, and `DELETE /{id}`.
+- **Queries (`/api/v1/queries/*`):** `POST /generate`, `POST /execute`, `GET /history`, and `POST /{query_id}/verified-example`.
+- **Operations & Legacy:** `GET /health`, `GET /ready`, plus legacy compatibility routes (`/api/v1/schema`, `/api/v1/query-history`, `/api/v1/verified-examples`).
 
 ## Core capabilities and differentiators
 
