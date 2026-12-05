@@ -6,7 +6,7 @@ LangtoQuery is an open-source AI data workspace that lets users connect a read-o
 ## Demo
 
 <p align="center">
-  <img src="assets/demo_video.gif" alt="LangtoQuery Demo" width="100%" />
+  <video src="assets/demo_video.mp4" autoplay loop muted playsinline controls width="100%"></video>
 </p>
 
 ## Current status
