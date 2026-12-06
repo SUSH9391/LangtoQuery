@@ -1,0 +1,530 @@
+[
+  {
+    "id": "spider-flight_2-1",
+    "db_id": "flight_2",
+    "question": "How many airlines do we have?",
+    "expected_tables": [
+      "airlines"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM airlines",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-2",
+    "db_id": "flight_2",
+    "question": "What is the total number of airlines?",
+    "expected_tables": [
+      "airlines"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM airlines",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-3",
+    "db_id": "flight_2",
+    "question": "How many airports do we have?",
+    "expected_tables": [
+      "airports"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM airports",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-4",
+    "db_id": "flight_2",
+    "question": "Return the number of  airports.",
+    "expected_tables": [
+      "airports"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM airports",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-5",
+    "db_id": "flight_2",
+    "question": "How many flights do we have?",
+    "expected_tables": [
+      "flights"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM flights",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-6",
+    "db_id": "flight_2",
+    "question": "Return the number of flights.",
+    "expected_tables": [
+      "flights"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM flights",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-7",
+    "db_id": "flight_2",
+    "question": "Which city has most number of arriving flights?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.city FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.destairport GROUP BY t1.city ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-8",
+    "db_id": "flight_2",
+    "question": "Which city has the most frequent destination airport?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.city FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.destairport GROUP BY t1.city ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-9",
+    "db_id": "flight_2",
+    "question": "Which city has most number of departing flights?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.city FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.sourceairport GROUP BY t1.city ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-10",
+    "db_id": "flight_2",
+    "question": "Which city is the most frequent source airport?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.city FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.sourceairport GROUP BY t1.city ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-11",
+    "db_id": "flight_2",
+    "question": "What is the code of airport that has the highest number of flights?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airportcode FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.destairport OR t1.airportcode = t2.sourceairport GROUP BY t1.airportcode ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-12",
+    "db_id": "flight_2",
+    "question": "What is the airport code of the airport with the most flights?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airportcode FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.destairport OR t1.airportcode = t2.sourceairport GROUP BY t1.airportcode ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-13",
+    "db_id": "flight_2",
+    "question": "What is the code of airport that has fewest number of flights?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airportcode FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.destairport OR t1.airportcode = t2.sourceairport GROUP BY t1.airportcode ORDER BY COUNT(*) NULLS FIRST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-14",
+    "db_id": "flight_2",
+    "question": "Give the code of the airport with the least flights.",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airportcode FROM airports AS t1 JOIN flights AS t2 ON t1.airportcode = t2.destairport OR t1.airportcode = t2.sourceairport GROUP BY t1.airportcode ORDER BY COUNT(*) NULLS FIRST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-15",
+    "db_id": "flight_2",
+    "question": "Which airline has most number of flights?",
+    "expected_tables": [
+      "airlines",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airline FROM airlines AS t1 JOIN flights AS t2 ON t1.uid = t2.airline GROUP BY t1.airline ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-16",
+    "db_id": "flight_2",
+    "question": "What airline serves the most flights?",
+    "expected_tables": [
+      "airlines",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airline FROM airlines AS t1 JOIN flights AS t2 ON t1.uid = t2.airline GROUP BY t1.airline ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-17",
+    "db_id": "flight_2",
+    "question": "Find all airlines that have at least 10 flights.",
+    "expected_tables": [
+      "airlines",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airline FROM airlines AS t1 JOIN flights AS t2 ON t1.uid = t2.airline GROUP BY t1.airline HAVING COUNT(*) > 10",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-18",
+    "db_id": "flight_2",
+    "question": "Which airlines have at least 10 flights?",
+    "expected_tables": [
+      "airlines",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airline FROM airlines AS t1 JOIN flights AS t2 ON t1.uid = t2.airline GROUP BY t1.airline HAVING COUNT(*) > 10",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-19",
+    "db_id": "flight_2",
+    "question": "Find all airlines that have fewer than 200 flights.",
+    "expected_tables": [
+      "airlines",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airline FROM airlines AS t1 JOIN flights AS t2 ON t1.uid = t2.airline GROUP BY t1.airline HAVING COUNT(*) < 200",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-20",
+    "db_id": "flight_2",
+    "question": "Which airlines have less than 200 flights?",
+    "expected_tables": [
+      "airlines",
+      "flights"
+    ],
+    "reference_sql": "SELECT t1.airline FROM airlines AS t1 JOIN flights AS t2 ON t1.uid = t2.airline GROUP BY t1.airline HAVING COUNT(*) < 200",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-21",
+    "db_id": "flight_2",
+    "question": "Find the name of airports which do not have any flight in and out.",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT airportname FROM airports WHERE NOT airportcode IN (SELECT sourceairport FROM flights UNION SELECT destairport FROM flights)",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-flight_2-22",
+    "db_id": "flight_2",
+    "question": "Which airports do not have departing or arriving flights?",
+    "expected_tables": [
+      "airports",
+      "flights"
+    ],
+    "reference_sql": "SELECT airportname FROM airports WHERE NOT airportcode IN (SELECT sourceairport FROM flights UNION SELECT destairport FROM flights)",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-23",
+    "db_id": "student_transcripts_tracking",
+    "question": "what are all the addresses including line 1 and line 2?",
+    "expected_tables": [
+      "addresses"
+    ],
+    "reference_sql": "SELECT line_1, line_2 FROM addresses",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-24",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the first and second line for all addresses?",
+    "expected_tables": [
+      "addresses"
+    ],
+    "reference_sql": "SELECT line_1, line_2 FROM addresses",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-25",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many courses in total are listed?",
+    "expected_tables": [
+      "courses"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM courses",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-26",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many courses are there?",
+    "expected_tables": [
+      "courses"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM courses",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-27",
+    "db_id": "student_transcripts_tracking",
+    "question": "How is the math course described?",
+    "expected_tables": [
+      "courses"
+    ],
+    "reference_sql": "SELECT course_description FROM courses WHERE course_name = 'math'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-28",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are the descriptions for all the math courses?",
+    "expected_tables": [
+      "courses"
+    ],
+    "reference_sql": "SELECT course_description FROM courses WHERE course_name = 'math'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-29",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the zip code of the address in the city Port Chelsea?",
+    "expected_tables": [
+      "addresses"
+    ],
+    "reference_sql": "SELECT zip_postcode FROM addresses WHERE city = 'Port Chelsea'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-30",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the zip code for Port Chelsea?",
+    "expected_tables": [
+      "addresses"
+    ],
+    "reference_sql": "SELECT zip_postcode FROM addresses WHERE city = 'Port Chelsea'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-31",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many departments offer any degree?",
+    "expected_tables": [
+      "degree_programs"
+    ],
+    "reference_sql": "SELECT COUNT(DISTINCT department_id) FROM degree_programs",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-32",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many different departments offer degrees?",
+    "expected_tables": [
+      "degree_programs"
+    ],
+    "reference_sql": "SELECT COUNT(DISTINCT department_id) FROM degree_programs",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-33",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many different degree names are offered?",
+    "expected_tables": [
+      "degree_programs"
+    ],
+    "reference_sql": "SELECT COUNT(DISTINCT degree_summary_name) FROM degree_programs",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-34",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many different degrees are offered?",
+    "expected_tables": [
+      "degree_programs"
+    ],
+    "reference_sql": "SELECT COUNT(DISTINCT degree_summary_name) FROM degree_programs",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-35",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many degrees does the engineering department offer?",
+    "expected_tables": [
+      "degree_programs",
+      "departments"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM departments AS t1 JOIN degree_programs AS t2 ON t1.department_id = t2.department_id WHERE t1.department_name = 'engineer'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-36",
+    "db_id": "student_transcripts_tracking",
+    "question": "How many degrees does the engineering department have?",
+    "expected_tables": [
+      "degree_programs",
+      "departments"
+    ],
+    "reference_sql": "SELECT COUNT(*) FROM departments AS t1 JOIN degree_programs AS t2 ON t1.department_id = t2.department_id WHERE t1.department_name = 'engineer'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-37",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are the names and descriptions of all the sections?",
+    "expected_tables": [
+      "sections"
+    ],
+    "reference_sql": "SELECT section_name, section_description FROM sections",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-38",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are the names and descriptions for all the sections?",
+    "expected_tables": [
+      "sections"
+    ],
+    "reference_sql": "SELECT section_name, section_description FROM sections",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-39",
+    "db_id": "student_transcripts_tracking",
+    "question": "List the section_name in reversed lexicographical order.",
+    "expected_tables": [
+      "sections"
+    ],
+    "reference_sql": "SELECT section_name FROM sections ORDER BY section_name DESC NULLS LAST",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-40",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are the names of the sections in reverse alphabetical order?",
+    "expected_tables": [
+      "sections"
+    ],
+    "reference_sql": "SELECT section_name FROM sections ORDER BY section_name DESC NULLS LAST",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-41",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the description of the department whose name has the substring the computer?",
+    "expected_tables": [
+      "departments"
+    ],
+    "reference_sql": "SELECT department_description FROM departments WHERE department_name LIKE '%computer%'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-42",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the department description for the one whose name has the word computer?",
+    "expected_tables": [
+      "departments"
+    ],
+    "reference_sql": "SELECT department_description FROM departments WHERE department_name LIKE '%computer%'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-43",
+    "db_id": "student_transcripts_tracking",
+    "question": "Who is enrolled in a Bachelor degree program? List the first name, middle name, last name.",
+    "expected_tables": [
+      "degree_programs",
+      "student_enrolment",
+      "students"
+    ],
+    "reference_sql": "SELECT DISTINCT t1.first_name, t1.middle_name, t1.last_name FROM students AS t1 JOIN student_enrolment AS t2 ON t1.student_id = t2.student_id JOIN degree_programs AS t3 ON t2.degree_program_id = t3.degree_program_id WHERE t3.degree_summary_name = 'Bachelor'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-44",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are the first, middle, and last names for everybody enrolled in a Bachelors program?",
+    "expected_tables": [
+      "degree_programs",
+      "student_enrolment",
+      "students"
+    ],
+    "reference_sql": "SELECT DISTINCT t1.first_name, t1.middle_name, t1.last_name FROM students AS t1 JOIN student_enrolment AS t2 ON t1.student_id = t2.student_id JOIN degree_programs AS t3 ON t2.degree_program_id = t3.degree_program_id WHERE t3.degree_summary_name = 'Bachelor'",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-45",
+    "db_id": "student_transcripts_tracking",
+    "question": "Find the kind of program which most number of students are enrolled in?",
+    "expected_tables": [
+      "degree_programs",
+      "student_enrolment"
+    ],
+    "reference_sql": "SELECT t1.degree_summary_name FROM degree_programs AS t1 JOIN student_enrolment AS t2 ON t1.degree_program_id = t2.degree_program_id GROUP BY t1.degree_summary_name ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-46",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the degree summary name that has the most number of students enrolled?",
+    "expected_tables": [
+      "degree_programs",
+      "student_enrolment"
+    ],
+    "reference_sql": "SELECT t1.degree_summary_name FROM degree_programs AS t1 JOIN student_enrolment AS t2 ON t1.degree_program_id = t2.degree_program_id GROUP BY t1.degree_summary_name ORDER BY COUNT(*) DESC NULLS LAST LIMIT 1",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-47",
+    "db_id": "student_transcripts_tracking",
+    "question": "Which semesters do not have any student enrolled? List the semester name.",
+    "expected_tables": [
+      "semesters",
+      "student_enrolment"
+    ],
+    "reference_sql": "SELECT semester_name FROM semesters WHERE NOT semester_id IN (SELECT semester_id FROM student_enrolment)",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-48",
+    "db_id": "student_transcripts_tracking",
+    "question": "What is the name of the semester with no students enrolled?",
+    "expected_tables": [
+      "semesters",
+      "student_enrolment"
+    ],
+    "reference_sql": "SELECT semester_name FROM semesters WHERE NOT semester_id IN (SELECT semester_id FROM student_enrolment)",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-49",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are all the course names of the courses which ever have students enrolled in?",
+    "expected_tables": [
+      "courses",
+      "student_enrolment_courses"
+    ],
+    "reference_sql": "SELECT DISTINCT t1.course_name FROM courses AS t1 JOIN student_enrolment_courses AS t2 ON t1.course_id = t2.course_id",
+    "max_rows": 100
+  },
+  {
+    "id": "spider-student_transcripts_tracking-50",
+    "db_id": "student_transcripts_tracking",
+    "question": "What are the names of all courses that have some students enrolled?",
+    "expected_tables": [
+      "courses",
+      "student_enrolment_courses"
+    ],
+    "reference_sql": "SELECT DISTINCT t1.course_name FROM courses AS t1 JOIN student_enrolment_courses AS t2 ON t1.course_id = t2.course_id",
+    "max_rows": 100
+  }
+]

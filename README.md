@@ -9,9 +9,9 @@ https://github.com/user-attachments/assets/d2fe5011-b93d-47f4-a772-b717850ba462
 
 ## Current status
 
-- Built an AI-native natural-language-to-SQL platform that eliminates manual SQL writing by converting user questions into executable PostgreSQL queries, enabling natural-language database access instead of writing SQL manually.
-- Designed a secure SQL generation and execution pipeline using LLMs, schema-aware prompting, `sqlglot` validation, encrypted database credentials, and read-only transactions, ensuring controlled query execution with explicit user approval.
-- Delivered a full-stack application with FastAPI, JWT authentication, PostgreSQL connectivity, query history, audit logging, and CSV exports, supporting Groq, OpenAI-compatible APIs, and locally hosted Ollama models.
+- Built **LangtoQuery**, a natural-language-to-SQL workspace evaluated on a 50-question, 22-table Spider `dev` PostgreSQL subset and a 29-case adversarial SQL suite, achieving **100% (29/29) unsafe-query blocking** and trading 2–4 percentage points of execution accuracy (`56.0%` vs. `60.0%`, or `54.0%` vs. `52.0%` strict) to cut schema prompt size by **60.7%** (22 → 8 tables) and median query latency by **25.8%** (2.04s → 1.52s).
+- Designed a two-phase, defense-in-depth generation and execution pipeline that deliberately separates SQL drafting from execution via 15-minute expiring drafts tied to a SHA-256 schema hash, combining `sqlglot` AST validation, Fernet-encrypted credentials with SSRF host filtering, temperature-zero JSON generation with exponential-backoff retries and fallback routing, and read-only auto-rolling-back transactions.
+- Delivered a full-stack application (Next.js, FastAPI, PostgreSQL) with JWT authentication, encrypted BYOD connections, human-in-the-loop query approval, audit logging, CSV exports, and an automated evaluation suite (`evaluations/runner.py`), supporting Groq, OpenAI-compatible APIs, and local Ollama models.
 
 ## Product workflow
 
@@ -156,9 +156,24 @@ Interactive OpenAPI documentation is at `/docs`.
 
 The API validates question size, limits generated SQL length, rejects comments/multiple statements, parses PostgreSQL SQL, permits only read-only query trees, caps rows, applies a statement timeout, and starts a read-only transaction before executing. Deploy with the separate read-only role described in [security guidance](docs/security.md); application checks are defense in depth, not a substitute for database permissions.
 
-## Evaluation approach
+## Evaluation approach and benchmark results
 
-`python evaluations/runner.py` performs deterministic parser, table, limit, latency, and unsafe-query checks. The dataset includes reference SQL and never calls a paid LLM. Semantic equivalence and live execution scoring remain intentionally small roadmap work.
+`python evaluations/runner.py` runs deterministic AST validation, table allowlist, row-cap (`1 <= LIMIT <= max_rows`), validation latency, and 29-case adversarial SQL checks without calling an LLM or database. Opt-in flags add `--ablation` (25-table → 8-table schema-routing context reduction) and `--live` (end-to-end LLM generation + read-only PostgreSQL execution).
+
+### Accuracy metric definitions
+
+- **Strict Execution Accuracy (`strict_execution_accuracy_pct`)**: Exact row-and-column tuple match between generated SQL and reference SQL results.
+- **Execution Accuracy (`execution_accuracy_pct`)**: Column-order- and superset-tolerant multiset match (every reference column value appears in the corresponding generated row, allowing extra ID/label columns such as `user_id` or `sku`).
+
+### Measured results (`openai/gpt-oss-120b` via Groq)
+
+| Benchmark | Cases | Execution Accuracy | Strict EX | Unsafe Blocked | Avg Schema Context | Median Latency (`p50` / `p95`) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Spider `dev` — With Routing (22 → 8 tables)** | 50 | **56.0%** | 54.0% | **29/29 (100%)** | **1,107.8 chars** | **1,515.2 ms** / 2,472.6 ms |
+| **Spider `dev` — Without Routing (22 tables)** | 50 | **60.0%** | 52.0% | **29/29 (100%)** | 2,816.0 chars | **2,041.8 ms** / 2,863.1 ms |
+| **Own E-commerce Schema (`public`, 4 tables)** | 15 | **73.3%** | 40.0% | **29/29 (100%)** | 548.0 chars | **1,021.4 ms** / 1,613.3 ms |
+
+On the 50-question Spider `dev` subset (`student_transcripts_tracking`, `dog_kennels`, `flight_2`), routing 22 tables down to 8 cut schema context by **60.7%** and reduced median latency by **25.8%** for a 4-point (2-question) execution-accuracy trade-off. A follow-up failure-categorized routed run (`54.0%` EX / `50.0%` strict EX) showed **0** runtime SQL execution errors; of the 23 misses, **14** were `routing_missed_table` (keyword matching missing unmentioned tables when foreign keys are absent), **7** were `validation_or_provider_error`, and **2** were `wrong_result_set`.
 
 ## Render deployment
 

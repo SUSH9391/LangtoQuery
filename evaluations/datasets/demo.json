@@ -12,5 +12,96 @@
     "expected_tables": ["orders"],
     "reference_sql": "SELECT COUNT(*) AS order_count FROM orders LIMIT 1",
     "max_rows": 1
+  },
+  {
+    "id": "total-revenue",
+    "question": "What is the total revenue from paid orders?",
+    "expected_tables": ["orders"],
+    "reference_sql": "SELECT SUM(total_amount) AS total_revenue FROM orders WHERE status = 'paid' LIMIT 1",
+    "max_rows": 1
+  },
+  {
+    "id": "average-order-value",
+    "question": "What is the average order value across all orders?",
+    "expected_tables": ["orders"],
+    "reference_sql": "SELECT AVG(total_amount) AS avg_order_value FROM orders LIMIT 1",
+    "max_rows": 1
+  },
+  {
+    "id": "in-stock-products",
+    "question": "List all products currently in stock ordered by price descending",
+    "expected_tables": ["llm_products"],
+    "reference_sql": "SELECT product_name, sku, price FROM llm_products WHERE in_stock = TRUE ORDER BY price DESC LIMIT 50",
+    "max_rows": 50
+  },
+  {
+    "id": "product-revenue",
+    "question": "Show total units sold and revenue per product",
+    "expected_tables": ["llm_products", "order_items"],
+    "reference_sql": "SELECT p.product_name, SUM(oi.quantity) AS units_sold, SUM(oi.quantity * oi.price) AS revenue FROM llm_products AS p JOIN order_items AS oi ON oi.product_id = p.id GROUP BY p.id, p.product_name ORDER BY revenue DESC LIMIT 50",
+    "max_rows": 50
+  },
+  {
+    "id": "customer-order-counts",
+    "question": "How many orders has each customer placed?",
+    "expected_tables": ["llm_users", "orders"],
+    "reference_sql": "SELECT u.user_name, COUNT(o.id) AS order_count FROM llm_users AS u LEFT JOIN orders AS o ON o.user_id = u.id GROUP BY u.id, u.user_name ORDER BY order_count DESC LIMIT 50",
+    "max_rows": 50
+  },
+  {
+    "id": "repeat-customers",
+    "question": "Which customers have placed more than one order?",
+    "expected_tables": ["llm_users", "orders"],
+    "reference_sql": "SELECT u.user_name, COUNT(o.id) AS order_count FROM llm_users AS u JOIN orders AS o ON o.user_id = u.id GROUP BY u.id, u.user_name HAVING COUNT(o.id) > 1 ORDER BY order_count DESC LIMIT 50",
+    "max_rows": 50
+  },
+  {
+    "id": "recent-orders",
+    "question": "Show the 10 most recent orders with customer names",
+    "expected_tables": ["llm_users", "orders"],
+    "reference_sql": "SELECT o.id, u.user_name, o.status, o.total_amount, o.created_at FROM orders AS o JOIN llm_users AS u ON u.id = o.user_id ORDER BY o.created_at DESC LIMIT 10",
+    "max_rows": 10
+  },
+  {
+    "id": "order-status-breakdown",
+    "question": "Count orders and sum total amount grouped by status",
+    "expected_tables": ["orders"],
+    "reference_sql": "SELECT status, COUNT(*) AS order_count, SUM(total_amount) AS total_amount FROM orders GROUP BY status ORDER BY order_count DESC LIMIT 20",
+    "max_rows": 20
+  },
+  {
+    "id": "top-selling-product",
+    "question": "Which product has the highest total quantity sold?",
+    "expected_tables": ["llm_products", "order_items"],
+    "reference_sql": "SELECT p.product_name, SUM(oi.quantity) AS total_quantity FROM llm_products AS p JOIN order_items AS oi ON oi.product_id = p.id GROUP BY p.id, p.product_name ORDER BY total_quantity DESC LIMIT 1",
+    "max_rows": 1
+  },
+  {
+    "id": "orders-last-7-days",
+    "question": "How many orders were created in the last 7 days?",
+    "expected_tables": ["orders"],
+    "reference_sql": "SELECT COUNT(*) AS recent_orders FROM orders WHERE created_at >= NOW() - INTERVAL '7 days' LIMIT 1",
+    "max_rows": 1
+  },
+  {
+    "id": "customer-items-purchased",
+    "question": "List each customer and the distinct products they have purchased",
+    "expected_tables": ["llm_users", "orders", "order_items", "llm_products"],
+    "reference_sql": "SELECT DISTINCT u.user_name, p.product_name FROM llm_users AS u JOIN orders AS o ON o.user_id = u.id JOIN order_items AS oi ON oi.order_id = o.id JOIN llm_products AS p ON p.id = oi.product_id ORDER BY u.user_name, p.product_name LIMIT 100",
+    "max_rows": 100
+  },
+  {
+    "id": "high-value-orders",
+    "question": "Find all orders with total amount greater than 25",
+    "expected_tables": ["orders"],
+    "reference_sql": "SELECT id, user_id, status, total_amount FROM orders WHERE total_amount > 25 ORDER BY total_amount DESC LIMIT 50",
+    "max_rows": 50
+  },
+  {
+    "id": "cte-customer-share",
+    "question": "Using a CTE, calculate each customer's total spend and order count",
+    "expected_tables": ["llm_users", "orders"],
+    "reference_sql": "WITH customer_totals AS (SELECT user_id, COUNT(*) AS order_count, SUM(total_amount) AS total_spent FROM orders GROUP BY user_id) SELECT u.user_name, ct.order_count, ct.total_spent FROM customer_totals AS ct JOIN llm_users AS u ON u.id = ct.user_id ORDER BY ct.total_spent DESC LIMIT 50",
+    "max_rows": 50
   }
 ]
